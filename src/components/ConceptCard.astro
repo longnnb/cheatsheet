@@ -1,0 +1,70 @@
+---
+import { Code } from 'astro:components';
+import type { LanguageInfo } from '../data/languages';
+import type { ExtractedSnippet } from '../lib/snippet';
+
+interface Props {
+	lang: LanguageInfo;
+	entryName: string;
+	summary: string;
+	url: string;
+	snippet: ExtractedSnippet | null;
+}
+
+const { lang, entryName, summary, url, snippet } = Astro.props;
+---
+
+<article class="concept-card" style={`--lang-color: ${lang.color}`}>
+	<header>
+		<span class="concept-card-lang">{lang.name}</span>
+		<a class="concept-card-name" href={url}>{entryName}</a>
+	</header>
+	<p class="concept-card-summary">{summary}</p>
+	{snippet && <Code code={snippet.code} lang={snippet.lang} themes={{ light: 'github-light', dark: 'github-dark' }} />}
+	<a class="concept-card-link" href={url}>View full entry →</a>
+</article>
+
+<style>
+	.concept-card {
+		border: 1px solid var(--color-border);
+		border-top: 3px solid var(--lang-color, var(--color-accent));
+		border-radius: var(--radius-lg);
+		padding: 20px;
+		background: var(--color-bg-raised);
+	}
+
+	.concept-card header {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+		margin-bottom: 6px;
+	}
+
+	.concept-card-lang {
+		font-size: 0.75rem;
+		font-weight: 600;
+		text-transform: uppercase;
+		color: var(--color-text-faint);
+	}
+
+	.concept-card-name {
+		font-weight: 600;
+		font-size: 1.1rem;
+		color: var(--color-text);
+	}
+
+	.concept-card-summary {
+		color: var(--color-text-dim);
+		font-size: 0.9rem;
+		margin: 0 0 12px;
+	}
+
+	.concept-card :global(pre.astro-code) {
+		margin: 0 0 12px;
+		font-size: 0.9rem;
+	}
+
+	.concept-card-link {
+		font-size: 0.85rem;
+	}
+</style>

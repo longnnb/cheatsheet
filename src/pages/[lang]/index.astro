@@ -1,0 +1,76 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { languages, getLanguage } from '../../data/languages';
+
+export async function getStaticPaths() {
+	return languages.map((lang) => ({ params: { lang: lang.slug } }));
+}
+
+const { lang: langSlug } = Astro.params;
+const lang = getLanguage(langSlug)!;
+
+const sheets = (await getCollection('sheets', (s) => s.data.lang === langSlug)).sort(
+	(a, b) => a.data.order - b.data.order
+);
+---
+
+<BaseLayout title={lang.name} description={lang.tagline} currentLang={langSlug}>
+	<h1>{lang.name}</h1>
+	<p class="lang-tagline">{lang.tagline}</p>
+	<ul class="topic-list">
+		{
+			sheets.map((sheet) => {
+				const slug = sheet.id.split('/').slice(1).join('/');
+				return (
+					<li>
+						<a href={`/${langSlug}/${slug}`}>
+							<span class="topic-title">{sheet.data.title}</span>
+							<span class="topic-summary">{sheet.data.summary}</span>
+						</a>
+					</li>
+				);
+			})
+		}
+	</ul>
+</BaseLayout>
+
+<style>
+	.lang-tagline {
+		color: var(--color-text-dim);
+		margin-top: -8px;
+	}
+
+	.topic-list {
+		list-style: none;
+		margin: 28px 0 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
+	.topic-list a {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding: 16px 18px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		color: var(--color-text);
+	}
+
+	.topic-list a:hover {
+		border-color: var(--color-text-faint);
+		text-decoration: none;
+	}
+
+	.topic-title {
+		font-weight: 600;
+	}
+
+	.topic-summary {
+		font-size: 0.9rem;
+		color: var(--color-text-dim);
+	}
+</style>

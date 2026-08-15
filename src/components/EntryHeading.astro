@@ -1,0 +1,161 @@
+---
+// Decorates the real markdown headings (## Name) on a sheet page with a permalink,
+// a favorite-star toggle, and a concept badge — driven by the page's frontmatter
+// `entries` list rather than a per-heading component, since headings come from
+// rendered Markdown, not from Astro components.
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+	lang: string;
+	topic: string;
+	entries: CollectionEntry<'sheets'>['data']['entries'];
+}
+
+const { lang, topic, entries } = Astro.props;
+---
+
+<script type="application/json" id="entry-meta" set:html={JSON.stringify({ lang, topic, entries })} />
+
+<script>
+	interface EntryMeta {
+		lang: string;
+		topic: string;
+		entries: { name: string; anchor: string; concept?: string; summary: string; since?: number }[];
+	}
+
+	function setStarState(star: HTMLButtonElement, favorited: boolean) {
+		star.textContent = favorited ? '★' : '☆';
+		star.classList.toggle('is-favorite', favorited);
+	}
+
+	// Builds the permalink/star/badge DOM once per heading. Guarded by dataset.decorated
+	// since it mutates the DOM (idempotent re-runs would duplicate children).
+	function decorateStructure() {
+		const metaEl = document.getElementById('entry-meta');
+		if (!metaEl?.textContent) return;
+		const meta: EntryMeta = JSON.parse(metaEl.textContent);
+
+		for (const entry of meta.entries) {
+			const heading = document.getElementById(entry.anchor);
+			if (!heading || heading.dataset.decorated) continue;
+			heading.dataset.decorated = 'true';
+			heading.classList.add('entry-heading');
+
+			const permalink = document.createElement('a');
+			permalink.href = `#${entry.anchor}`;
+			permalink.className = 'entry-permalink';
+			permalink.setAttribute('aria-label', 'Link to this entry');
+			permalink.textContent = '#';
+			heading.prepend(permalink);
+
+			const favId = `${meta.lang}/${meta.topic}#${entry.anchor}`;
+			const star = document.createElement('button');
+			star.type = 'button';
+			star.className = 'entry-favorite';
+			star.dataset.favId = favId;
+			star.dataset.favName = entry.name;
+			star.setAttribute('aria-label', 'Toggle favorite');
+			setStarState(star, false);
+			star.addEventListener('click', () => {
+				const nowFavorited = window.cheatsheetFavorites?.toggle(favId, {
+					name: entry.name,
+					url: `/${favId}`
+				});
+				setStarState(star, !!nowFavorited);
+			});
+			heading.appendChild(star);
+
+			if (entry.concept) {
+				const badge = document.createElement('a');
+				badge.href = `/concept/${entry.concept}`;
+				badge.className = 'entry-concept-badge';
+				badge.textContent = entry.concept;
+				heading.appendChild(badge);
+			}
+
+			if (entry.since) {
+				const sinceBadge = document.createElement('span');
+				sinceBadge.className = 'entry-since-badge';
+				sinceBadge.textContent = `Java ${entry.since}+`;
+				heading.appendChild(sinceBadge);
+			}
+		}
+	}
+
+	// Re-runs on every call (not guarded) so it stays correct regardless of whether
+	// window.cheatsheetFavorites was ready before or after decorateStructure() ran.
+	function syncStars() {
+		if (!window.cheatsheetFavorites) return;
+		document.querySelectorAll<HTMLButtonElement>('.entry-favorite').forEach((star) => {
+			const favId = star.dataset.favId;
+			if (!favId) return;
+			setStarState(star, window.cheatsheetFavorites!.isFavorite(favId));
+		});
+	}
+
+	function decorate() {
+		decorateStructure();
+		syncStars();
+	}
+
+	decorate();
+	document.addEventListener('astro:after-swap', decorate);
+	window.addEventListener('cheatsheet:favorites-ready', syncStars);
+</script>
+
+<style is:global>
+	.entry-heading {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		scroll-margin-top: 80px;
+	}
+
+	.entry-permalink {
+		color: var(--color-text-faint);
+		font-weight: 400;
+		opacity: 0;
+		text-decoration: none;
+	}
+
+	.entry-heading:hover .entry-permalink {
+		opacity: 1;
+	}
+
+	.entry-favorite {
+		background: none;
+		border: none;
+		cursor: pointer;
+		font-size: 1rem;
+		line-height: 1;
+		color: var(--color-text-faint);
+		padding: 2px;
+	}
+
+	.entry-favorite.is-favorite,
+	.entry-favorite:hover {
+		color: var(--color-favorite);
+	}
+
+	.entry-concept-badge {
+		font-size: 0.65em;
+		font-weight: 500;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+		color: var(--color-text-dim);
+		background: var(--color-bg-inset);
+		border-radius: 999px;
+		padding: 2px 9px;
+	}
+
+	.entry-since-badge {
+		font-size: 0.65em;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		color: var(--color-accent);
+		background: var(--color-bg-inset);
+		border: 1px solid var(--color-border);
+		border-radius: 999px;
+		padding: 2px 9px;
+	}
+</style>

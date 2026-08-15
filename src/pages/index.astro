@@ -1,11 +1,214 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { languages } from '../data/languages';
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+const sheets = await getCollection('sheets');
+
+const languageCards = languages
+	.slice()
+	.sort((a, b) => a.order - b.order)
+	.map((lang) => ({
+		...lang,
+		topicCount: sheets.filter((s) => s.data.lang === lang.slug).length
+	}));
 ---
 
-<Layout>
-	<Welcome />
-</Layout>
+<BaseLayout title="Home" description="A developer syntax and feature cheatsheet — quick lookups for types, syntax, and common code.">
+	<section class="hero">
+		<h1>Cheatsheet</h1>
+		<p class="lede">Quick lookups for types, syntax, and common code — press <kbd>Ctrl</kbd> <kbd>K</kbd> to search.</p>
+	</section>
+
+	<section id="recently-viewed-section" class="home-section" hidden>
+		<h2>Recently viewed</h2>
+		<ul id="recently-viewed-list" class="chip-list"></ul>
+	</section>
+
+	<section id="favorites-section" class="home-section" hidden>
+		<h2>Favorites</h2>
+		<ul id="favorites-list" class="chip-list"></ul>
+	</section>
+
+	<section class="home-section">
+		<h2>Languages</h2>
+		<div class="lang-grid">
+			{
+				languageCards.map((lang) => (
+					<a class="lang-card" href={`/${lang.slug}`} style={`--lang-color: ${lang.color}`}>
+						<span class="lang-card-name">{lang.name}</span>
+						<span class="lang-card-tagline">{lang.tagline}</span>
+						<span class="lang-card-count">{lang.topicCount} topic{lang.topicCount === 1 ? '' : 's'}</span>
+					</a>
+				))
+			}
+		</div>
+	</section>
+</BaseLayout>
+
+<script>
+	function renderRecent() {
+		const section = document.getElementById('recently-viewed-section');
+		const list = document.getElementById('recently-viewed-list');
+		const recent = window.cheatsheetFavorites?.getRecent() ?? [];
+		if (!section || !list) return;
+		list.innerHTML = '';
+		section.hidden = recent.length === 0;
+		for (const r of recent) {
+			const li = document.createElement('li');
+			const a = document.createElement('a');
+			a.href = r.url;
+			a.className = 'chip';
+			a.textContent = r.name;
+			li.append(a);
+			list.append(li);
+		}
+	}
+
+	function renderFavorites() {
+		const section = document.getElementById('favorites-section');
+		const list = document.getElementById('favorites-list');
+		const favorites = window.cheatsheetFavorites?.getFavorites() ?? [];
+		if (!section || !list) return;
+		list.innerHTML = '';
+		section.hidden = favorites.length === 0;
+		for (const f of favorites) {
+			const li = document.createElement('li');
+			const a = document.createElement('a');
+			a.href = f.url;
+			a.className = 'chip';
+			a.textContent = f.name;
+			li.append(a);
+
+			const remove = document.createElement('button');
+			remove.type = 'button';
+			remove.className = 'chip-remove';
+			remove.setAttribute('aria-label', `Remove ${f.name} from favorites`);
+			remove.textContent = '×';
+			remove.addEventListener('click', () => {
+				window.cheatsheetFavorites?.toggle(f.id, { name: f.name, url: f.url });
+				renderFavorites();
+			});
+			li.append(remove);
+
+			list.append(li);
+		}
+	}
+
+	function renderAll() {
+		renderRecent();
+		renderFavorites();
+	}
+
+	if (window.cheatsheetFavorites) renderAll();
+	else window.addEventListener('cheatsheet:favorites-ready', renderAll, { once: true });
+</script>
+
+<style>
+	.hero h1 {
+		font-size: 2.6rem;
+		margin: 0 0 10px;
+	}
+
+	.lede {
+		color: var(--color-text-dim);
+		margin: 0;
+		font-size: 1.05rem;
+	}
+
+	.home-section {
+		margin-top: 48px;
+	}
+
+	.home-section h2 {
+		font-size: 1.05rem;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		color: var(--color-text-dim);
+		margin: 0 0 16px;
+	}
+
+	.chip-list {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin: 0;
+		padding: 0;
+	}
+
+	.chip-list li {
+		display: flex;
+		align-items: center;
+		border: 1px solid var(--color-border);
+		border-radius: 999px;
+		background: var(--color-bg-raised);
+		overflow: hidden;
+	}
+
+	:global(.chip) {
+		padding: 8px 14px;
+		font-size: 0.9rem;
+		color: var(--color-text);
+	}
+
+	:global(.chip:hover) {
+		text-decoration: none;
+		color: var(--color-accent);
+	}
+
+	:global(.chip-remove) {
+		background: none;
+		border: none;
+		border-left: 1px solid var(--color-border);
+		color: var(--color-text-faint);
+		cursor: pointer;
+		padding: 8px 12px;
+		font-size: 0.95rem;
+		line-height: 1;
+	}
+
+	:global(.chip-remove:hover) {
+		color: var(--color-danger);
+	}
+
+	.lang-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+		gap: 16px;
+	}
+
+	.lang-card {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 22px;
+		border: 1px solid var(--color-border);
+		border-top: 3px solid var(--lang-color, var(--color-accent));
+		border-radius: var(--radius-lg);
+		background: var(--color-bg-raised);
+		color: var(--color-text);
+		text-decoration: none;
+	}
+
+	.lang-card:hover {
+		border-color: var(--color-text-faint);
+		text-decoration: none;
+	}
+
+	.lang-card-name {
+		font-weight: 600;
+		font-size: 1.15rem;
+	}
+
+	.lang-card-tagline {
+		color: var(--color-text-dim);
+		font-size: 0.9rem;
+	}
+
+	.lang-card-count {
+		color: var(--color-text-faint);
+		font-size: 0.8rem;
+		margin-top: 4px;
+	}
+</style>

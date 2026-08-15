@@ -1,0 +1,67 @@
+---
+// Decorates every rendered `pre.astro-code` block with a copy-to-clipboard button.
+// Markdown code fences become plain <pre class="astro-code"> at render time, so there's
+// no per-block component to hook into — this runs once and walks the DOM instead.
+---
+
+<script>
+	function decorate(pre: HTMLElement) {
+		if (pre.querySelector('.copy-btn')) return;
+		const code = pre.querySelector('code');
+		if (!code) return;
+
+		const btn = document.createElement('button');
+		btn.type = 'button';
+		btn.className = 'copy-btn';
+		btn.setAttribute('aria-label', 'Copy code');
+		btn.textContent = 'Copy';
+
+		btn.addEventListener('click', async () => {
+			try {
+				await navigator.clipboard.writeText(code.textContent ?? '');
+				btn.textContent = 'Copied';
+				btn.classList.add('copied');
+			} catch {
+				btn.textContent = 'Failed';
+			}
+			setTimeout(() => {
+				btn.textContent = 'Copy';
+				btn.classList.remove('copied');
+			}, 1500);
+		});
+
+		pre.appendChild(btn);
+	}
+
+	function decorateAll() {
+		document.querySelectorAll<HTMLElement>('pre.astro-code').forEach(decorate);
+	}
+
+	decorateAll();
+	document.addEventListener('astro:after-swap', decorateAll);
+</script>
+
+<style is:global>
+	.copy-btn {
+		position: absolute;
+		top: 10px;
+		right: 10px;
+		font-size: 0.8rem;
+		padding: 5px 11px;
+		border-radius: 5px;
+		border: 1px solid var(--color-border);
+		background: var(--color-bg-raised);
+		color: var(--color-text-dim);
+		cursor: pointer;
+	}
+
+	.copy-btn:hover {
+		color: var(--color-text);
+		border-color: var(--color-text-faint);
+	}
+
+	.copy-btn.copied {
+		color: var(--color-accent);
+		border-color: var(--color-accent);
+	}
+</style>

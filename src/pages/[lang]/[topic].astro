@@ -1,0 +1,143 @@
+---
+import { getCollection, render } from 'astro:content';
+import SheetLayout from '../../layouts/SheetLayout.astro';
+import TypeTree from '../../components/TypeTree.astro';
+import { hierarchies, type HierarchyMeta } from '../../data/java-type-hierarchy';
+
+// Widened to a plain string index signature: the frontmatter `hierarchies` field is validated
+// against these same keys in content.config.ts, but Zod's inferred type for it is `string[]`
+// (built from Object.keys(), which isn't literal-typed), so indexing needs the wider signature.
+const hierarchyMeta: Record<string, HierarchyMeta> = hierarchies;
+
+export async function getStaticPaths() {
+	const sheets = await getCollection('sheets');
+	return sheets.map((sheet) => {
+		const [lang, ...rest] = sheet.id.split('/');
+		return {
+			params: { lang, topic: rest.join('/') },
+			props: { sheet }
+		};
+	});
+}
+
+const { sheet } = Astro.props;
+const { Content, headings } = await render(sheet);
+
+// Build-time integrity check: every declared entry anchor must match a real heading slug,
+// so a renamed heading can never silently orphan its frontmatter entry.
+const headingSlugs = new Set(headings.map((h) => h.slug));
+for (const entry of sheet.data.entries) {
+	if (!headingSlugs.has(entry.anchor)) {
+		throw new Error(
+			`[content] ${sheet.id}: entry "${entry.name}" declares anchor "${entry.anchor}" but no heading with that id exists. ` +
+				`Update the frontmatter anchor or the "## ${entry.name}"-style heading so they match.`
+		);
+	}
+}
+
+const { lang: langSlug, topic: topicSlug } = Astro.params;
+
+const hierarchySections = sheet.data.hierarchies.map((key) => ({
+	key,
+	slug: `type-hierarchy-${key}`,
+	...hierarchyMeta[key]
+}));
+
+// Hand-added sections below <Content /> aren't part of the rendered Markdown, so they're
+// invisible to `headings` (used for the anchor-integrity check above and here for the TOC) —
+// append them here so "On this page" still lists them.
+const tocHeadings = [
+	...hierarchySections.map((h) => ({ depth: 2 as const, slug: h.slug, text: `Type Hierarchy: ${h.label}` })),
+	...headings
+];
+---
+
+<SheetLayout
+	title={sheet.data.title}
+	description={sheet.data.summary}
+	lang={langSlug!}
+	topic={topicSlug!}
+	entries={sheet.data.entries}
+	headings={tocHeadings}
+>
+	<h1>{sheet.data.title}</h1>
+	<p class="sheet-summary">{sheet.data.summary}</p>
+	{
+		hierarchySections.map((h) => (
+			<details class="hierarchy-details">
+				<summary id={h.slug}>
+					<span class="chevron">▸</span>
+					<h2>Type Hierarchy: {h.label}</h2>
+				</summary>
+				<div class="hierarchy-body">
+					<ul class="type-root">
+						<TypeTree node={h.node} />
+					</ul>
+				</div>
+			</details>
+		))
+	}
+	<Content />
+</SheetLayout>
+
+{/* define:vars forces this script inline (non-deferred), so it can run before the module
+    script that installs window.cheatsheetFavorites — wait for the ready event instead of
+    assuming load order. */}
+<script define:vars={{ lang: Astro.params.lang, topic: Astro.params.topic, title: sheet.data.title }}>
+	function record() {
+		window.cheatsheetFavorites?.recordView({ url: `/${lang}/${topic}`, name: title });
+	}
+	if (window.cheatsheetFavorites) record();
+	else window.addEventListener('cheatsheet:favorites-ready', record, { once: true });
+</script>
+
+<style>
+	.sheet-summary {
+		color: var(--color-text-dim);
+		margin-top: -8px;
+	}
+
+	.hierarchy-details {
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-bg-raised);
+		margin: 0 0 20px;
+	}
+
+	.hierarchy-details summary {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 14px 20px;
+		cursor: pointer;
+		list-style: none;
+		user-select: none;
+	}
+
+	.hierarchy-details summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.hierarchy-details summary h2 {
+		margin: 0;
+		font-size: 1.1rem;
+		border-top: none;
+		padding-top: 0;
+	}
+
+	.hierarchy-details .chevron {
+		flex-shrink: 0;
+		color: var(--color-text-faint);
+		transition: transform 0.15s ease;
+	}
+
+	.hierarchy-details[open] .chevron {
+		transform: rotate(90deg);
+	}
+
+	.hierarchy-details .hierarchy-body {
+		padding: 4px 20px 20px;
+		border-top: 1px solid var(--color-border);
+		padding-top: 16px;
+	}
+</style>

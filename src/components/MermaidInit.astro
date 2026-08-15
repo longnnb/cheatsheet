@@ -1,0 +1,64 @@
+---
+// Decorates every rendered `code.language-mermaid` block (produced by ```mermaid fences, which
+// Shiki skips — see astro.config.mjs's syntaxHighlight.excludeLangs) with a rendered SVG diagram.
+// Mermaid is dynamically imported only when a diagram is actually present on the page, so the
+// ~1MB dependency costs nothing on the sheets that don't use it.
+---
+
+<script>
+	interface DiagramEntry {
+		container: HTMLElement;
+		source: string;
+	}
+
+	// Rebuilt on every setup() call (initial load + astro:after-swap), and read by the
+	// theme-change listener registered below — both close over this module-level array rather
+	// than re-querying the DOM, since by the time a diagram is rendered its original source text
+	// has already been replaced by the SVG.
+	let diagrams: DiagramEntry[] = [];
+
+	function currentMermaidTheme(): 'default' | 'dark' {
+		const attr = document.documentElement.getAttribute('data-theme');
+		if (attr === 'dark') return 'dark';
+		if (attr === 'light') return 'default';
+		return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'default';
+	}
+
+	async function renderAll() {
+		if (diagrams.length === 0) return;
+		const { default: mermaid } = await import('mermaid');
+		mermaid.initialize({ startOnLoad: false, theme: currentMermaidTheme() });
+
+		for (const [i, d] of diagrams.entries()) {
+			try {
+				const { svg } = await mermaid.render(`mermaid-diagram-${Date.now()}-${i}`, d.source);
+				d.container.innerHTML = svg;
+			} catch (err) {
+				console.error('[MermaidInit] failed to render diagram', err);
+			}
+		}
+	}
+
+	function setup() {
+		diagrams = [];
+		const blocks = document.querySelectorAll<HTMLElement>('pre > code.language-mermaid');
+		if (blocks.length === 0) return;
+
+		blocks.forEach((code) => {
+			const pre = code.parentElement;
+			if (!pre) return;
+			const container = document.createElement('div');
+			container.className = 'mermaid-diagram';
+			pre.replaceWith(container);
+			diagrams.push({ container, source: code.textContent ?? '' });
+		});
+
+		renderAll();
+	}
+
+	setup();
+	document.addEventListener('astro:after-swap', setup);
+	// ThemeToggle dispatches this on every applyTheme() call, including page-load init — the
+	// re-render is a harmless no-op when diagrams[] is empty (see the guard in renderAll).
+	window.addEventListener('cheatsheet:theme-change', renderAll);
+</script>

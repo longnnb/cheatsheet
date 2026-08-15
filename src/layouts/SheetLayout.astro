@@ -1,0 +1,24 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import EntryHeading from '../components/EntryHeading.astro';
+import type { CollectionEntry } from 'astro:content';
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+	title: string;
+	description?: string;
+	lang: string;
+	topic: string;
+	entries: CollectionEntry<'sheets'>['data']['entries'];
+	headings: MarkdownHeading[];
+}
+
+const { title, description, lang, topic, entries, headings } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} currentLang={lang} currentTopic={topic} headings={headings}>
+	<div class="sheet-content">
+		<slot />
+	</div>
+	<EntryHeading lang={lang} topic={topic} entries={entries} />
+</BaseLayout>

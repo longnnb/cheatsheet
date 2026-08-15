@@ -1,0 +1,120 @@
+---
+import '../styles/global.css';
+import ThemeToggle from '../components/ThemeToggle.astro';
+import SearchDialog from '../components/SearchDialog.astro';
+import CopyButton from '../components/CopyButton.astro';
+import MermaidInit from '../components/MermaidInit.astro';
+import FavoritesInit from '../components/FavoritesInit.astro';
+import Sidebar from '../components/Sidebar.astro';
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+	title: string;
+	description?: string;
+	currentLang?: string;
+	currentTopic?: string;
+	headings?: MarkdownHeading[];
+}
+
+const { title, description = 'A developer syntax and feature cheatsheet.', currentLang, currentTopic, headings } = Astro.props;
+const tocHeadings = headings?.filter((h) => h.depth === 2) ?? [];
+const hasToc = tocHeadings.length > 0;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="description" content={description} />
+		<title>{title} · Cheatsheet</title>
+		<script is:inline>
+			// Pre-paint theme boot: read stored preference before first render to avoid a flash.
+			(function () {
+				try {
+					var stored = localStorage.getItem('cheatsheet-theme');
+					if (stored === 'light' || stored === 'dark') {
+						document.documentElement.setAttribute('data-theme', stored);
+					}
+				} catch (e) {}
+			})();
+		</script>
+	</head>
+	<body>
+		<FavoritesInit />
+		<header class="site-header">
+			<a class="brand" href="/">Cheatsheet</a>
+			<div class="spacer"></div>
+			<button id="search-trigger-btn" class="search-trigger" type="button">
+				<span>Search…</span>
+				<kbd>Ctrl K</kbd>
+			</button>
+			<ThemeToggle />
+		</header>
+		<SearchDialog />
+		<div class="layout-with-sidebar" class:list={{ 'has-toc': hasToc }}>
+			<Sidebar currentLang={currentLang} currentTopic={currentTopic} />
+			<main class="main-content">
+				<slot />
+			</main>
+			{
+				hasToc && (
+					<nav class="toc" aria-label="On this page">
+						<p class="toc-title">On this page</p>
+						<ul>
+							{tocHeadings.map((h) => (
+								<li>
+									<a href={`#${h.slug}`}>{h.text}</a>
+								</li>
+							))}
+						</ul>
+					</nav>
+				)
+			}
+		</div>
+		<CopyButton />
+		<MermaidInit />
+	</body>
+</html>
+
+<style is:global>
+	.toc-title {
+		font-size: 0.75rem;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		color: var(--color-text-faint);
+		margin: 0 0 12px;
+	}
+
+	.toc ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.toc li a {
+		display: block;
+		padding: 5px 0;
+		color: var(--color-text-dim);
+	}
+
+	.toc li a:hover {
+		color: var(--color-accent);
+		text-decoration: none;
+	}
+
+	.sheet-content h2 {
+		border-top: 1px solid var(--color-border);
+		padding-top: 24px;
+		margin-top: 32px;
+	}
+
+	.sheet-content h2:first-child {
+		border-top: none;
+		padding-top: 0;
+		margin-top: 0;
+	}
+</style>

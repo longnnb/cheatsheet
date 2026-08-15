@@ -1,0 +1,113 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { languages } from '../../data/languages';
+
+const sheets = await getCollection('sheets');
+const conceptDocs = await getCollection('concepts');
+
+const bySlug = new Map<string, Set<string>>();
+for (const sheet of sheets) {
+	for (const entry of sheet.data.entries) {
+		if (!entry.concept) continue;
+		if (!bySlug.has(entry.concept)) bySlug.set(entry.concept, new Set());
+		bySlug.get(entry.concept)!.add(sheet.data.lang);
+	}
+}
+
+const concepts = [...bySlug.entries()]
+	.map(([slug, langSet]) => {
+		const doc = conceptDocs.find((c) => c.id === slug);
+		return {
+			slug,
+			title: doc?.data.title ?? slug,
+			summary: doc?.data.summary ?? '',
+			langs: languages.filter((l) => langSet.has(l.slug))
+		};
+	})
+	.sort((a, b) => a.title.localeCompare(b.title));
+---
+
+<BaseLayout title="Concepts" description="Compare the same concept across every language on the site.">
+	<div class="concept-index">
+		<h1>Concepts</h1>
+		<p class="lede">The same idea, side by side across languages.</p>
+
+		{concepts.length === 0 && <p class="empty">No entries have been tagged with a concept yet.</p>}
+
+		<ul class="concept-list">
+			{
+				concepts.map((c) => (
+					<li>
+						<a href={`/concept/${c.slug}`}>
+							<span class="concept-title">{c.title}</span>
+							{c.summary && <span class="concept-summary">{c.summary}</span>}
+							<span class="concept-langs">
+								{c.langs.map((l) => (
+									<span class="concept-lang-dot" style={`--lang-color: ${l.color}`} title={l.name} />
+								))}
+							</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</BaseLayout>
+
+<style>
+	.concept-index {
+		max-width: 820px;
+	}
+
+	.lede {
+		color: var(--color-text-dim);
+		font-size: 1.05rem;
+	}
+
+	.concept-list {
+		list-style: none;
+		margin: 28px 0 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
+	.concept-list a {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 16px 18px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+		color: var(--color-text);
+	}
+
+	.concept-list a:hover {
+		border-color: var(--color-text-faint);
+		text-decoration: none;
+	}
+
+	.concept-title {
+		font-weight: 600;
+	}
+
+	.concept-summary {
+		color: var(--color-text-dim);
+		font-size: 0.9rem;
+		flex: 1;
+	}
+
+	.concept-langs {
+		display: flex;
+		gap: 5px;
+	}
+
+	.concept-lang-dot {
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+		background: var(--lang-color);
+	}
+</style>

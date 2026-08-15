@@ -1,0 +1,77 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ConceptCard from '../../components/ConceptCard.astro';
+import { getLanguage } from '../../data/languages';
+import { extractEntrySnippet } from '../../lib/snippet';
+
+export async function getStaticPaths() {
+	const sheets = await getCollection('sheets');
+	const slugs = new Set<string>();
+	for (const sheet of sheets) {
+		for (const entry of sheet.data.entries) {
+			if (entry.concept) slugs.add(entry.concept);
+		}
+	}
+	return [...slugs].map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+const sheets = await getCollection('sheets');
+const conceptDocs = await getCollection('concepts');
+const doc = conceptDocs.find((c) => c.id === slug);
+
+const cards = sheets.flatMap((sheet) => {
+	const topic = sheet.id.split('/').slice(1).join('/');
+	return sheet.data.entries
+		.filter((entry) => entry.concept === slug)
+		.map((entry) => {
+			const lang = getLanguage(sheet.data.lang)!;
+			return {
+				lang,
+				entryName: entry.name,
+				summary: entry.summary,
+				url: `/${sheet.data.lang}/${topic}#${entry.anchor}`,
+				snippet: extractEntrySnippet(sheet.body ?? '', entry.name)
+			};
+		});
+});
+
+cards.sort((a, b) => a.lang.order - b.lang.order);
+---
+
+<BaseLayout title={doc?.data.title ?? slug!} description={doc?.data.summary}>
+	<div class="concept-page">
+		<p class="breadcrumb"><a href="/concept">Concepts</a> / {doc?.data.title ?? slug}</p>
+		<h1>{doc?.data.title ?? slug}</h1>
+		{doc?.data.summary && <p class="lede">{doc.data.summary}</p>}
+
+		<div class="concept-cards">
+			{cards.map((c) => <ConceptCard {...c} />)}
+		</div>
+	</div>
+</BaseLayout>
+
+<style>
+	.concept-page {
+		max-width: 1000px;
+	}
+
+	.breadcrumb {
+		font-size: 0.9rem;
+		color: var(--color-text-faint);
+		margin: 0 0 10px;
+	}
+
+	.lede {
+		color: var(--color-text-dim);
+		font-size: 1.05rem;
+	}
+
+	.concept-cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+		gap: 18px;
+		margin-top: 28px;
+	}
+</style>

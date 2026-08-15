@@ -1,0 +1,124 @@
+---
+import TypeTree from './TypeTree.astro';
+import type { TypeNode } from '../data/java-type-hierarchy';
+
+interface Props {
+	node: TypeNode;
+}
+
+const { node } = Astro.props;
+
+const kindLabel: Record<TypeNode['kind'], string> = {
+	interface: 'interface',
+	class: 'class',
+	'abstract-class': 'abstract class'
+};
+---
+
+<li class="type-node">
+	<div class="type-row">
+		<span class={`kind-badge kind-${node.kind}`}>{kindLabel[node.kind]}</span>
+		{node.anchor ? (
+				<a href={`#${node.anchor}`} class="type-name-link" title="Jump to entry">
+					<code class="type-name">{node.name}</code>
+				</a>
+			) : (
+				<code class="type-name">{node.name}</code>
+			)}
+		{node.note && <span class="type-note">{node.note}</span>}
+	</div>
+	{
+		node.children && node.children.length > 0 && (
+			<ul class="type-children">
+				{node.children.map((child) => (
+					<TypeTree node={child} />
+				))}
+			</ul>
+		)
+	}
+</li>
+
+<style is:global>
+	ul.type-root,
+	ul.type-children {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	ul.type-children {
+		margin-left: 10px;
+		padding-left: 24px;
+		border-left: 1px solid var(--color-border);
+	}
+
+	.type-node {
+		position: relative;
+		margin: 10px 0;
+	}
+
+	ul.type-children > .type-node::before {
+		content: '';
+		position: absolute;
+		left: -24px;
+		top: 15px;
+		width: 20px;
+		height: 1px;
+		background: var(--color-border);
+	}
+
+	.type-row {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+
+	.kind-badge {
+		flex-shrink: 0;
+		font-size: 0.7rem;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+		border-radius: 999px;
+		padding: 2px 9px;
+	}
+
+	.kind-badge.kind-interface {
+		color: var(--color-accent);
+		border: 1px dashed var(--color-accent);
+		background: transparent;
+	}
+
+	.kind-badge.kind-class,
+	.kind-badge.kind-abstract-class {
+		color: var(--color-text-dim);
+		background: var(--color-bg-inset);
+	}
+
+	.type-name {
+		font-weight: 600;
+		font-size: 1rem;
+		background: none;
+		padding: 0;
+		color: inherit;
+	}
+
+	.type-name-link {
+		text-decoration: none;
+	}
+
+	.type-name-link .type-name {
+		color: var(--color-accent);
+	}
+
+	.type-name-link:hover .type-name {
+		text-decoration: underline;
+	}
+
+	.type-note {
+		font-size: 0.85rem;
+		color: var(--color-text-faint);
+		font-style: italic;
+	}
+</style>
