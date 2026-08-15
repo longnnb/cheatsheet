@@ -75,6 +75,11 @@ Validating arguments at the very start of a method — throwing immediately with
 the actual problem — is far easier to debug than letting a `NullPointerException` surface later,
 from whatever line happens to first dereference the bad value.
 
+Catch the narrowest exception you can actually handle. A blanket `catch (Exception e)` easily hides
+unrelated programming failures; catching `Throwable` also captures JVM `Error`s and is almost never
+appropriate. If the method cannot recover, add context and preserve the cause or let the exception
+propagate instead of logging it and continuing with invalid state.
+
 ## Checked vs unchecked
 
 ```java

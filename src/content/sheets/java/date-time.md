@@ -17,6 +17,10 @@ entries:
     anchor: instant-and-zoneddatetime
     summary: A precise point on the UTC timeline, vs that same point rendered in a specific zone.
     keywords: [Instant, ZonedDateTime, ZoneId, timezone, UTC]
+  - name: Daylight saving gaps and overlaps
+    anchor: daylight-saving-gaps-and-overlaps
+    summary: Resolve local times that occur zero or twice during a daylight-saving transition.
+    keywords: [DST, gap, overlap, ZoneRules, valid offsets]
   - name: TemporalAdjusters
     anchor: temporaladjusters
     summary: Named date rules like "first day of the month" or "next Monday", instead of manual math.
@@ -116,6 +120,27 @@ zone-independent timestamp (logging, storage) and `ZonedDateTime` when you need 
 moment in a specific zone; don't use `LocalDateTime` for anything that crosses zones or gets
 compared across machines.
 :::
+
+## Daylight saving gaps and overlaps
+
+A local clock reading is not always one unique moment. When clocks jump forward, some local times
+do not exist; when clocks move backward, some occur twice.
+
+```java
+ZoneId zone = ZoneId.of("America/New_York");
+
+LocalDateTime gap = LocalDateTime.of(2026, 3, 8, 2, 30);
+ZonedDateTime adjusted = gap.atZone(zone); // gap: adjusted forward to 03:30
+
+LocalDateTime overlap = LocalDateTime.of(2026, 11, 1, 1, 30);
+List<ZoneOffset> offsets = zone.getRules().getValidOffsets(overlap); // two valid offsets
+ZonedDateTime earlier = overlap.atZone(zone); // earlier offset chosen by default
+ZonedDateTime later = earlier.withLaterOffsetAtOverlap();
+```
+
+For a user-entered appointment, decide explicitly whether automatic gap adjustment and the earlier
+overlap offset match the product rule. Store an `Instant` for a resolved occurrence and retain the
+`ZoneId` when future recurrences must follow that region's changing rules.
 
 ## TemporalAdjusters
 

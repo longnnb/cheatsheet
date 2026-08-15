@@ -32,7 +32,7 @@ int[] literal = {1, 2, 3, 4, 5};      // length inferred from the initializer
 int[] alsoLiteral = new int[]{1, 2, 3}; // same thing, explicit form (needed outside a declaration)
 
 nums[0] = 10;
-nums.length;                          // 5 — a field, not a method (no parens, unlike List.size())
+int length = nums.length;             // 5 — a field, not a method (no parens, unlike List.size())
 
 String[] names = new String[3];       // elements default to null, not ""
 ```
@@ -110,12 +110,12 @@ makes jagged (uneven row length) arrays possible.
 int[] row = {1, 2, 3};
 int[] rowCopy = row.clone(); // a real, independent copy for a 1D array of primitives
 rowCopy[0] = 99;
-row[0]; // 1 — unaffected, rowCopy is a separate array
+System.out.println(row[0]); // 1 — unaffected, rowCopy is a separate array
 
 int[][] grid = {{1, 2}, {3, 4}};
 int[][] gridCopy = grid.clone(); // shallow — copies the OUTER array only
 gridCopy[0][0] = 99;
-grid[0][0]; // 99 — both grids still share the same inner int[] row objects
+System.out.println(grid[0][0]); // 99 — both grids still share the same inner int[] row objects
 ```
 
 :::gotcha
@@ -139,6 +139,9 @@ Integer[] back = list.toArray(new Integer[0]); // List -> array
 
 int[] primitives = {1, 2, 3};
 int[] doubled = Arrays.stream(primitives).map(n -> n * 2).toArray(); // via IntStream
+
+List<int[]> oneArray = Arrays.asList(primitives); // NOT List<Integer>: primitive arrays can't be boxed this way
+Integer[] concise = list.toArray(Integer[]::new); // Java 11+ generator form, avoids a dummy zero-length array
 ```
 
 :::gotcha
@@ -147,3 +150,7 @@ to the array (and vice versa), but `add()`/`remove()` throw `UnsupportedOperatio
 looks like a normal mutable `List` and mostly behaves like one, right up until the first `add()`
 call fails at runtime. Wrap it in `new ArrayList<>(...)` if you need a real growable list.
 :::
+
+Arrays are covariant, so `Number[] values = new Integer[2]` compiles, but storing a `Double` through
+`values` throws `ArrayStoreException` at runtime. Generics deliberately avoid this hole:
+`List<Integer>` is not a `List<Number>` (see [Generics](/java/generics#invariance)).

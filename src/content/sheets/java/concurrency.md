@@ -338,9 +338,10 @@ counts.merge("a", 1, Integer::sum);  // atomic read-modify-write — safe under 
 for (var e : counts.entrySet()) { /* weakly consistent iteration — never throws ConcurrentModificationException */ }
 ```
 
-Unlike wrapping a `HashMap` with `Collections.synchronizedMap()` (which locks the entire map per
-call), `ConcurrentHashMap` locks only the segment being modified, and its iterators never throw
-`ConcurrentModificationException` — they reflect a snapshot-ish view instead. Prefer it by default
+Unlike wrapping a `HashMap` with `Collections.synchronizedMap()` (which serializes operations on a
+single mutex), `ConcurrentHashMap` allows much more concurrency among reads and updates. Its iterators never throw
+`ConcurrentModificationException`. Its iterators are **weakly consistent**, not snapshots: they
+may reflect some updates made after iteration began, but never expose a partially-updated entry. Prefer it by default
 for any map shared across threads.
 
 ```java

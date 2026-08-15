@@ -146,9 +146,9 @@ alreadyFailed.isCompletedExceptionally(); // true — a pre-failed future, usefu
                                              // failure counterpart to completedFuture(value)
 ```
 
-`exceptionally`/`handle` can change what the future ultimately completes with; `whenComplete` cannot
-— its return value is ignored, and whatever `risky` completed with (success or failure) propagates
-unchanged past it. Reach for `whenComplete` for logging/cleanup that shouldn't affect the result,
+`exceptionally`/`handle` can replace a result; `whenComplete` cannot do that because its return value
+is ignored. It normally propagates the same result or failure, but if its callback itself throws,
+a previously successful dependent stage becomes failed. Reach for `whenComplete` for logging/cleanup,
 `handle`/`exceptionally` when you actually need to recover.
 
 Calling `.get()`/`.join()` on a future that completed exceptionally throws (`ExecutionException`
@@ -176,7 +176,9 @@ CompletableFuture<Integer> withFallback = CompletableFuture.supplyAsync(() -> sl
 
 CompletableFuture<Integer> cancellable = CompletableFuture.supplyAsync(() -> slowCall());
 boolean wasCancelled = cancellable.cancel(true); // marks the future as cancelled
-cancellable.isCancelled(); // true
+if (wasCancelled) {
+    assert cancellable.isCancelled(); // cancel can be false if the task already completed
+}
 ```
 
 :::gotcha
@@ -185,6 +187,10 @@ no thread for the future to reach in and interrupt unless the task itself period
 `Thread.isInterrupted()`. Treat `cancel()` as "stop waiting for this and treat it as failed", not
 as a guaranteed way to kill in-flight work.
 :::
+
+`orTimeout` and `completeOnTimeout` complete the `CompletableFuture`; they do not normally stop the
+supplier that is still running underneath. Apply timeouts at the underlying I/O/client API too when
+the work itself must be bounded.
 
 ## Virtual threads
 

@@ -127,9 +127,9 @@ String.valueOf(42);               // "42" — any type to String, including null
 "apple".compareToIgnoreCase("APPLE"); // 0 — like compareTo, but case-insensitive
 ```
 
-`split`, `replace`, and `matches` (see [Comparing strings](#comparing-strings)) all take a regular
-expression, not a literal substring — see [Regex](/java/regex) for pattern syntax, groups, and the
-`Pattern`/`Matcher` API for anything more involved than a one-off split.
+`replace(CharSequence, CharSequence)` performs a **literal** replacement. In contrast, `split`,
+`matches`, `replaceAll`, and `replaceFirst` take a regular expression — see
+[Regex](/java/regex) for pattern syntax, groups, escaping, and the `Pattern`/`Matcher` API.
 
 ## Text blocks
 

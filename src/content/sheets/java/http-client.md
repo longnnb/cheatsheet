@@ -1,7 +1,7 @@
 ---
-title: HTTP Client & JSON
+title: HTTP Client
 lang: java
-summary: java.net.http.HttpClient for sync/async requests, plus a JSON library — the JDK ships neither a JSON parser.
+summary: Java 21's built-in java.net.http.HttpClient for synchronous and asynchronous requests.
 order: 215
 updated: 2026-08-15
 entries:
@@ -21,10 +21,6 @@ entries:
     anchor: async-requests
     summary: sendAsync returns a CompletableFuture instead of blocking the calling thread.
     keywords: [sendAsync, CompletableFuture, non-blocking]
-  - name: JSON with Jackson
-    anchor: json-with-jackson
-    summary: ObjectMapper for converting between JSON and records/objects — a third-party dependency.
-    keywords: [Jackson, ObjectMapper, readValue, writeValueAsString, TypeReference, JsonProperty, Gson]
 ---
 
 ## Building an HttpClient
@@ -115,30 +111,3 @@ reach for it in the same situations `CompletableFuture` is already the right too
 [Async & Virtual Threads](/java/async-and-virtual-threads#completablefuture-basics)): issuing several
 independent requests concurrently, or keeping a server request-handling thread free while waiting on
 a downstream call.
-
-## JSON with Jackson
-
-The JDK's standard library has no built-in JSON parser — `HttpResponse<String>` above hands back raw
-text, and turning it into/from an object needs a dependency. [Jackson](https://github.com/FasterXML/jackson)
-is the most common choice (add `com.fasterxml.jackson.core:jackson-databind`), the same kind of
-third-party addition as Mockito on the [Testing](/java/testing#mocking-with-mockito) sheet.
-
-```java
-record User(String name, int age) {} // records work directly as Jackson DTOs, no extra annotations needed
-
-ObjectMapper mapper = new ObjectMapper();
-
-User user = mapper.readValue("{\"name\":\"Ada\",\"age\":36}", User.class);
-String json = mapper.writeValueAsString(user); // {"name":"Ada","age":36}
-
-// List<User>.class isn't expressible (see Generics#type-erasure) — TypeReference captures the full
-// generic type instead, via an anonymous subclass Jackson inspects with reflection
-List<User> users = mapper.readValue(jsonArray, new TypeReference<List<User>>() {});
-
-record Product(@JsonProperty("product_name") String name, double price) {} // map a differently-named JSON key
-```
-
-[Gson](https://github.com/google/gson) is a lighter-weight alternative with a similar API
-(`new Gson().fromJson(json, User.class)` / `.toJson(user)`) — Jackson is more configurable and the
-more common default in Spring-based projects, Gson is simpler to drop into a small project with no
-other dependencies.

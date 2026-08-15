@@ -18,6 +18,15 @@ const sheets = (await getCollection('sheets', (s) => s.data.lang === langSlug)).
 <BaseLayout title={lang.name} description={lang.tagline} currentLang={langSlug}>
 	<h1>{lang.name}</h1>
 	<p class="lang-tagline">{lang.tagline}</p>
+	{
+		langSlug === 'java' && (
+			<aside class="baseline-note" aria-label="Java version policy">
+				<strong>Java 21 baseline.</strong> Examples target Java 21 unless explicitly labeled otherwise.
+				 Preview APIs are marked because they can change; later Java improvements are notes, not
+				 requirements for the main examples.
+			</aside>
+		)
+	}
 	<ul class="topic-list">
 		{
 			sheets.map((sheet) => {
@@ -39,6 +48,14 @@ const sheets = (await getCollection('sheets', (s) => s.data.lang === langSlug)).
 	.lang-tagline {
 		color: var(--color-text-dim);
 		margin-top: -8px;
+	}
+
+	.baseline-note {
+		margin-top: 22px;
+		padding: 14px 16px;
+		border-left: 4px solid var(--color-accent);
+		background: var(--color-surface);
+		color: var(--color-text-dim);
 	}
 
 	.topic-list {

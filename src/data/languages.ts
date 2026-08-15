@@ -10,7 +10,7 @@ export const languages: LanguageInfo[] = [
 	{
 		slug: 'java',
 		name: 'Java',
-		tagline: 'Types, collections, streams, concurrency.',
+		tagline: 'Java 21 syntax, core APIs, collections, streams, and concurrency.',
 		color: '#b07219',
 		order: 10
 	}

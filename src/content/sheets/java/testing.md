@@ -1,7 +1,7 @@
 ---
-title: Testing (JUnit 5)
+title: Testing with JUnit Jupiter
 lang: java
-summary: Writing and organizing unit tests with JUnit 5 (Jupiter).
+summary: Writing and organizing JUnit Jupiter tests on Java 21.
 order: 230
 updated: 2026-08-15
 entries:
@@ -46,18 +46,20 @@ entries:
 <dependency>
     <groupId>org.junit.jupiter</groupId>
     <artifactId>junit-jupiter</artifactId>
-    <version>5.11.0</version>
+    <version>5.14.3</version>
     <scope>test</scope>
 </dependency>
 ```
 
 ```groovy
 // Gradle: build.gradle
-testImplementation 'org.junit.jupiter:junit-jupiter:5.11.0'
+testImplementation 'org.junit.jupiter:junit-jupiter:5.14.3'
 testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 ```
 
-Both build tools also need their test runner configured to actually execute JUnit 5
+These examples intentionally stay on the maintained JUnit 5 line and run on the site's Java 21
+baseline. JUnit 6 also supports Java 21, but is a separate framework-version upgrade. Both build
+tools need their test runner configured to execute JUnit Jupiter
 (`useJUnitPlatform()` in Gradle's `test { }` block; Maven's `maven-surefire-plugin` picks it up
 automatically from the dependency).
 
@@ -106,6 +108,11 @@ Core assertions: `assertEquals`, `assertTrue`/`assertFalse`, `assertNull`/`asser
 multiple assertions so all run even if one fails), plus `fail("reason")` to unconditionally fail a
 test (useful for marking an unreachable branch). `@Timeout(1)` on a `@Test` method is the annotation
 form of `assertTimeout` — fails the whole test if it runs longer than the given number of seconds.
+
+`assertTimeout` waits for the tested code to finish and then reports an overrun; it does not abort
+the work. `assertTimeoutPreemptively` runs the code on another thread and interrupts it at the
+deadline, but thread-local state and framework transactions may not follow that thread. Prefer
+ordinary timeouts unless preemption is genuinely required.
 
 ## Setup and teardown
 
@@ -279,7 +286,9 @@ class UserServiceTest {
 
     @Test
     void propagatesFailureFromTheClient() {
-        when(emailClient.send(any(), any())).thenThrow(new RuntimeException("SMTP down"));
+        doThrow(new RuntimeException("SMTP down"))
+            .when(emailClient)
+            .send(anyString(), anyString()); // void methods use doThrow(...).when(...)
 
         assertThrows(RuntimeException.class, () -> service.signUp("ada@example.com"));
     }

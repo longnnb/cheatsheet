@@ -33,6 +33,10 @@ entries:
     anchor: linkedlist-and-arraydeque
     summary: Deque implementations for stack/queue use — prefer ArrayDeque.
     keywords: [deque, queue, stack, push, pop]
+  - name: Queue method pairs
+    anchor: queue-method-pairs
+    summary: Exception-throwing add/remove/element versus sentinel-returning offer/poll/peek.
+    keywords: [Queue, add, offer, remove, poll, element, peek]
   - name: PriorityQueue
     anchor: priorityqueue
     summary: Binary-heap queue that always pops the smallest (or custom-ordered) element next.
@@ -99,9 +103,9 @@ for (var e : m.entrySet()) {
     System.out.println(e.getKey() + "=" + e.getValue());
 }
 
-m.putIfAbsent("b", 2);                          // only inserts if "b" isn't already a key
-m.compute("a", (k, v) -> v == null ? 1 : v + 1); // read-modify-write in one call, sees null for a missing key
-m.computeIfPresent("a", (k, v) -> v + 1);        // only runs (and only updates) if the key already exists
+m.putIfAbsent("b", 2);                          // inserts if absent OR currently mapped to null
+m.compute("a", (k, v) -> v == null ? 1 : v + 1); // v is null when absent OR mapped to null
+m.computeIfPresent("a", (k, v) -> v + 1);        // runs only when mapped to a NON-null value
 m.replaceAll((k, v) -> v * 10);                  // transforms every value in place
 m.remove("a", 1);                                 // removes only if the current value is still 1
 m.forEach((k, v) -> System.out.println(k + "=" + v)); // avoids the entrySet()/getKey()/getValue() dance
@@ -113,6 +117,10 @@ Map<String, Integer> viaEntries = Map.ofEntries(
 );                                                                 // no pair-count limit, unlike Map.of
 Map<String, Integer> immutableCopy = Map.copyOf(m);                // isolated snapshot, not a view
 ```
+
+`HashMap` permits nulls, but the immutable factories `Map.of`, `Map.ofEntries`, `Map.entry`, and
+`Map.copyOf` reject null keys and values. Remapping functions also use `null` specially: returning
+`null` from `compute`, `computeIfPresent`, or `merge` removes the mapping instead of storing null.
 
 :::gotcha
 `keySet()`, `values()`, and `entrySet()` return **live views** backed by the map itself, not copies —
@@ -242,6 +250,29 @@ rarely the right default; reach for it only when you need cheap insertion in the
 list via an existing `Iterator`, which `ArrayDeque` can't do.
 :::
 
+## Queue method pairs
+
+`Queue` offers two versions of each fundamental operation. The exception-throwing forms are useful
+when failure indicates a programming error; the sentinel forms are convenient for normal empty/full
+conditions:
+
+| Operation | Throws on failure | Returns a sentinel |
+|---|---|---|
+| insert | `add(e)` | `offer(e)` returns `false` |
+| remove head | `remove()` | `poll()` returns `null` |
+| inspect head | `element()` | `peek()` returns `null` |
+
+```java
+Queue<String> jobs = new ArrayDeque<>();
+jobs.offer("compile");
+String next = jobs.peek(); // "compile", still in the queue
+jobs.poll();               // "compile", removed
+jobs.poll();               // null — empty, no exception
+```
+
+`ArrayDeque` and `PriorityQueue` reject null elements so the `poll`/`peek` null sentinel remains
+unambiguous.
+
 ## PriorityQueue
 
 A binary heap — not sorted overall, but `poll()` always returns the smallest element (or the one
@@ -285,7 +316,7 @@ intersection.retainAll(b);        // {2, 3} — keeps only elements also present
 Set<Integer> difference = new HashSet<>(a);
 difference.removeAll(b);          // {1} — elements in a that aren't in b
 
-a.containsAll(Set.of(1, 2));      // true — is b a subset check, doesn't mutate either set
+a.containsAll(Set.of(1, 2));      // true — are all requested elements contained in a?
 ```
 
 :::gotcha

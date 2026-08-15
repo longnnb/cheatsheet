@@ -197,11 +197,17 @@ nums.stream().findAny();                     // Optional[3] on a sequential stre
 nums.stream().max(Integer::compareTo);       // Optional[5]
 nums.stream().forEachOrdered(System.out::println); // like forEach, but preserves encounter order even if parallel
 Integer[] arr = nums.stream().toArray(Integer[]::new); // Object[] with plain toArray(); pass a generator for a typed array
+List<Integer> result = nums.stream().filter(n -> n > 1).toList(); // unmodifiable List in Java 16+
 ```
 
 For gathering results into a `List`/`Map`/`String`/grouped structure, see the Collectors sheet —
 `collect(Collectors.toList())` and friends are terminal ops too, just substantial enough to
 deserve their own page.
+
+`findFirst` respects encounter order and can restrict parallel execution; `findAny` permits any
+matching element and may scale better in a parallel pipeline. `Stream.toList()` returns an
+**unmodifiable** list and may contain nulls. `Collectors.toList()` makes no mutability guarantee;
+use `toCollection(ArrayList::new)` when a mutable result is required.
 
 ## Combining and inspecting streams
 
