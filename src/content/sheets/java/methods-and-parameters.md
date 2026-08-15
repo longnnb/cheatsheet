@@ -95,6 +95,7 @@ format(2.0); // selects format(double)
 ```
 
 Parameters and local variables exist only inside their declaring block. An inner block can read
-outer locals, but Java does not allow redeclaring a local variable whose scope still encloses it.
+outer locals, but it can't declare a new local with the same name as one already in scope around it
+— unlike some languages, Java has no shadowing for local variables, only a compile error.
 Overload resolution uses the compile-time argument types; it does not dynamically choose an
 overload based on an object's runtime class.

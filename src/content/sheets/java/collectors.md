@@ -40,7 +40,11 @@ List<String> names = List.of("Ada", "Bob", "Cy");
 
 names.stream().collect(Collectors.toList());
 names.stream().toList();                                            // shorter, but returns an UNMODIFIABLE list —
-                                                                       // Collectors.toList() returns a mutable one
+                                                                       // Collectors.toList() makes NO mutability
+                                                                       // guarantee at all (it happens to return a
+                                                                       // mutable ArrayList today, but don't rely on
+                                                                       // that); use toCollection(ArrayList::new)
+                                                                       // below when mutability is required
 names.stream().collect(Collectors.toSet());
 names.stream().collect(Collectors.joining());                         // "AdaBobCy" — no-arg, just concatenates
 names.stream().collect(Collectors.joining(", "));                    // "Ada, Bob, Cy"
@@ -51,7 +55,7 @@ names.stream().collect(Collectors.toMap(n -> n, String::length));    // {Ada=3, 
 names.stream().collect(Collectors.toCollection(TreeSet::new));        // collect into a specific mutable type
 names.stream().collect(Collectors.toUnmodifiableList());               // like toList(), but the result rejects mutation
 
-int longestName = names.stream()
+int longestNameLength = names.stream()
     .collect(Collectors.collectingAndThen(
         Collectors.toList(),
         list -> list.stream().mapToInt(String::length).max().orElse(0))); // post-process the collected result
@@ -103,9 +107,10 @@ Map<Character, Optional<String>> longestByLetter = words.stream()
         Collectors.reducing((a, b) -> a.length() >= b.length() ? a : b))); // fold each bucket to one element
 
 Map<Character, List<String>> longWordsByLetter = words.stream()
-    .collect(Collectors.groupingBy(w -> w.charAt(0), Collectors.filtering(w -> w.length() > 5, Collectors.toList())));
-// filtering happens INSIDE each bucket — unlike a .filter() before groupingBy, letters with zero
-// matches still appear as a key with an empty list, instead of disappearing entirely
+    .collect(Collectors.groupingBy(w -> w.charAt(0), Collectors.filtering(w -> w.length() > 7, Collectors.toList())));
+// {a=[], b=[blueberry], c=[]} — filtering happens INSIDE each bucket, so 'a' and 'c' still appear
+// as keys with an empty list (every word starting with them is 7 characters or fewer); a plain
+// .filter() BEFORE groupingBy would have dropped those keys entirely instead of keeping them empty
 
 // map factory: control which Map implementation groupingBy builds, as a middle argument
 Map<Character, Long> sortedCounts = words.stream()

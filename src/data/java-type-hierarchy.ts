@@ -104,7 +104,7 @@ export const exceptionHierarchy: TypeNode = {
 					name: 'IOException',
 					kind: 'class',
 					note: 'checked',
-					children: [{ name: 'FileNotFoundException', kind: 'class' }, { name: 'UncheckedIOException', kind: 'class' }]
+					children: [{ name: 'FileNotFoundException', kind: 'class' }]
 				},
 				{
 					name: 'RuntimeException',
@@ -117,7 +117,8 @@ export const exceptionHierarchy: TypeNode = {
 						{ name: 'IndexOutOfBoundsException', kind: 'class' },
 						{ name: 'ArithmeticException', kind: 'class' },
 						{ name: 'ClassCastException', kind: 'class' },
-						{ name: 'UnsupportedOperationException', kind: 'class' }
+						{ name: 'UnsupportedOperationException', kind: 'class' },
+						{ name: 'UncheckedIOException', kind: 'class', note: 'wraps a checked IOException' }
 					]
 				}
 			]

@@ -112,7 +112,7 @@ String describe(String input) {
     return switch (input) {
         case null -> "no input";                 // without this, switching on a null input throws NullPointerException
         case "" -> "empty";
-        case String s when s.isBlank() -> "blank"; // when-guards work on String patterns too, not just types
+        case String s when s.isBlank() -> "blank"; // a when-guard composes with any type pattern, not just Integer
         default -> "has content: " + input;
     };
 }

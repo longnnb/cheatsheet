@@ -166,7 +166,8 @@ class Account {
     final double getBalance() { return 0; }  // subclasses can't override this method
 }
 
-final int MAX_RETRIES = 3; // conventionally UPPER_SNAKE_CASE for constants
+static final int MAX_RETRIES = 3; // conventionally UPPER_SNAKE_CASE — `static` too, so it's one
+                                     // shared constant instead of a copy per instance
 ```
 
 `final` means three different things depending on where it's used: an assign-once **field**, a

@@ -150,13 +150,13 @@ nums.stream().sorted().skip(2).toList();     // drops the two smallest, keeps th
 ## takeWhile, dropWhile, and iterate
 
 ```java
-List<Integer> sortedNums = List.of(1, 2, 3, 8, 4, 5);
+List<Integer> nums = List.of(1, 2, 3, 8, 4, 5);
 
-sortedNums.stream().takeWhile(n -> n < 5).toList(); // [1, 2, 3] — stops at the FIRST element that fails
-sortedNums.stream().dropWhile(n -> n < 5).toList();  // [8, 4, 5] — everything from the first failure onward
+nums.stream().takeWhile(n -> n < 5).toList(); // [1, 2, 3] — stops at the FIRST element that fails
+nums.stream().dropWhile(n -> n < 5).toList();  // [8, 4, 5] — everything from the first failure onward
 
 // contrast with filter, which checks every element regardless of position:
-sortedNums.stream().filter(n -> n < 5).toList();     // [1, 2, 3, 4] — keeps 4 too, unlike takeWhile
+nums.stream().filter(n -> n < 5).toList();     // [1, 2, 3, 4] — keeps 4 too, unlike takeWhile
 ```
 
 `takeWhile`/`dropWhile` stop checking as soon as the predicate first fails — unlike `filter`, which
@@ -248,7 +248,9 @@ Stream<Integer> alsoParallel = nums.stream().parallel(); // convert an existing 
 
 :::gotcha
 Parallel streams share the JVM-wide `ForkJoinPool.commonPool()` with every other parallel stream
-(and, on older JDKs, `CompletableFuture`'s default executor) — there's no per-call isolation, so
+(and, by default, `CompletableFuture`'s async stages too — see
+[Async & Virtual Threads](/java/async-and-virtual-threads#async-variants-and-custom-executors)) —
+there's no per-call isolation, so
 unrelated code can contend for the same pool. They also only pay off for large element counts with
 genuinely CPU-heavy work per element; for small collections or I/O-bound work (network calls, file
 reads), the overhead of splitting and merging usually costs more than sequential execution saves.

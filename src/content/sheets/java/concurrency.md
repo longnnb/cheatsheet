@@ -280,8 +280,9 @@ class Flag {
 
     void stop() { running = false; }          // called from one thread...
     void loop() {
-        while (running) { /* ... */ }          // ...observed promptly by another, without volatile
-                                                  // this thread might cache `running` and loop forever
+        while (running) { /* ... */ }          // ...and observed promptly here on another thread;
+                                                  // without volatile, this thread could cache the
+                                                  // old value of `running` and loop forever
     }
 }
 ```
@@ -297,8 +298,8 @@ operation. Use `volatile` for simple flags/references read by many threads and w
 Thread worker = new Thread(() -> {
     try {
         while (!Thread.currentThread().isInterrupted()) {
-            doWork();
-        }
+            doWork(); // must declare `throws InterruptedException` for this catch to compile —
+        }              // e.g. because it calls Thread.sleep() or another blocking method
     } catch (InterruptedException e) {
         Thread.currentThread().interrupt(); // restore the flag — a blocking call CLEARS it when it throws
     }

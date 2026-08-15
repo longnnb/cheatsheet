@@ -143,7 +143,7 @@ class Circle extends Shape {
 |---|---|---|
 | Multiple inheritance | yes — implement many | no — extend only one |
 | Constructors / instance fields with state | no (constants only, implicitly `public static final`) | yes |
-| Access modifiers on members | implicitly `public` | any — `private`, `protected`, etc. |
+| Access modifiers on members | implicitly `public` (except `private` default methods, Java 9+) | any — `private`, `protected`, etc. |
 | Typical use | a capability unrelated types can share (`Comparable`, `Runnable`) | a base with shared state and behavior for closely related types |
 
 :::tip

@@ -96,6 +96,8 @@ Comparator<Employee> byNameThenSalary = Comparator
 employees.sort(byNameThenSalary);
 employees.stream().sorted(bySalaryDesc).toList();
 
+// nullsFirst/nullsLast guard against a null EMPLOYEE reference in the list being sorted — not
+// a null name field — sorting that null to one end instead of comparing into it and throwing
 Comparator<Employee> nullsSafe = Comparator.nullsFirst(Comparator.comparing(Employee::name));
 Comparator<Employee> nullsToEnd = Comparator.nullsLast(Comparator.comparing(Employee::name));
 
@@ -105,7 +107,7 @@ Comparator<String> byLength = Comparator.comparingInt(String::length);          
 Comparator<String> natural = Comparator.naturalOrder();   // same order as Comparable.compareTo
 Comparator<String> reverse = Comparator.reverseOrder();     // the reverse of naturalOrder()
 
-Comparator<Employee> byDeptThenSalaryDesc = Comparator
+Comparator<Employee> byNameThenSalaryDesc = Comparator
     .comparing(Employee::name)
     .thenComparing(Employee::salary, Comparator.reverseOrder()); // two-arg form: tiebreaker with its OWN comparator
 ```

@@ -62,9 +62,10 @@ class Utility {
 ```
 
 These five are the annotations used elsewhere throughout this cheatsheet without ever being defined.
-All except `@Override` are meta-annotated `@Retention(SOURCE)` or `@Retention(CLASS)` (see
-[Defining an annotation](#defining-an-annotation)), so none of them can be recovered via reflection at
-runtime — they exist purely for the compiler and for readers, not for anything running the program.
+`@Override` and `@SuppressWarnings` are meta-annotated `@Retention(SOURCE)` (see
+[Defining an annotation](#defining-an-annotation)), so they exist purely for the compiler and for
+readers and are gone by runtime; `@Deprecated`, `@FunctionalInterface`, and `@SafeVarargs` are all
+`RUNTIME`-retained and could in principle be read reflectively, though nothing in the JDK does so.
 
 ## Defining an annotation
 
@@ -102,7 +103,8 @@ class Service {
     void lookup() { }
 }
 
-Method method = Service.class.getMethod("lookup");
+Method method = Service.class.getDeclaredMethod("lookup"); // getMethod() only finds public members —
+                                                              // lookup() here is package-private
 method.isAnnotationPresent(Timed.class); // true
 
 Timed timed = method.getAnnotation(Timed.class);
@@ -150,7 +152,7 @@ actually see one.
 ```java
 class Point {
     private int x;
-    Point(int x) { this.x = x; }
+    private Point(int x) { this.x = x; }
     private int doubled() { return x * 2; }
 }
 
@@ -173,7 +175,7 @@ own application's classes; only reflection *into the JDK itself* is affected.
 
 :::tip
 Reflection trades compile-time safety for runtime flexibility: a typo in `getDeclaredMethod("doubled")`
-compiles fine and only fails at runtime (as an `InvocationTargetException`), and string-based lookups
+compiles fine and only fails at runtime (as a `NoSuchMethodException`), and string-based lookups
 like that one aren't tracked by IDE rename-refactoring the way a normal method call is. It's also
 measurably slower than a direct call. Reach for it only when there's no compile-time-checked
 alternative — frameworks, serializers, plugin systems — not as a shortcut in ordinary application code.

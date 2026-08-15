@@ -80,6 +80,9 @@ p.getParent();           // "data"
 Path dir = Path.of("data");
 dir.resolve("nested.txt"); // "data/nested.txt" — resolve() joins onto a directory, not a file
 
+p.resolve("nested.txt");    // "data/input.txt/nested.txt" — nonsensical, because p is a FILE path;
+                              // see the resolve() gotcha below
+
 Files.exists(p);
 Files.isDirectory(p);
 Files.notExists(p);        // NOT the same as !Files.exists(p) — see the gotcha below
@@ -112,8 +115,8 @@ error walking the path). Treat "unknown" as its own outcome rather than assuming
 
 :::gotcha
 `resolve()` joins its argument onto whatever `Path` you call it on — it doesn't know or care
-whether that path currently points at a file or a directory. Calling it on a *file* path (e.g.
-`p.resolve("nested.txt")` above) produces a nonsensical combined path; call it on the directory
+whether that path currently points at a file or a directory. Calling it on a *file* path (`p` above,
+`"data/input.txt"`) produces a nonsensical combined path; call it on the directory
 (`p.getParent()`, or a `Path` you know is a directory) instead.
 :::
 

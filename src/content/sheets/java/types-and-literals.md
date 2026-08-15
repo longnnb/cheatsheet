@@ -53,7 +53,9 @@ reaching for a bigger type.
 ## Literals
 
 ```java
-int decimal = 1_000_000;    // underscores for readability, anywhere except at the very ends
+int decimal = 1_000_000;    // underscores for readability, anywhere between digits — not at the
+                              // very start/end, and not touching a decimal point, a 0x/0b prefix,
+                              // or an L/f suffix
 int hex = 0x1F;
 int binary = 0b1010;
 long big = 10_000_000_000L; // L suffix required — the literal overflows int otherwise

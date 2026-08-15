@@ -31,7 +31,7 @@ if (name != null && !name.isBlank()) { // short-circuit prevents dereferencing n
     System.out.println(name.length());
 }
 
-Objects.equals(left, right);       // true when both null; otherwise calls left.equals(right)
+Objects.equals(left, right);       // null-safe: true if both null, false if only one is, left.equals(right) otherwise
 "ACTIVE".equals(nullableStatus);  // safe because the known non-null value is the receiver
 Objects.toString(name, "unknown"); // fallback when null
 ```
@@ -82,6 +82,6 @@ shallow copy: mutable elements inside the list can still change, so copy those t
 
 ## Optional versus null
 
-Use `Optional<T>` mainly to make “possibly no return value” explicit. Do not routinely use it for
+Use `Optional<T>` mainly to make "possibly no return value" explicit. Do not routinely use it for
 fields, parameters, or collection elements, and never return `null` from a method declared to return
 `Optional`. See [Optionals](/java/optionals) for construction and chaining.

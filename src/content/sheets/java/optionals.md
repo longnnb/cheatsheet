@@ -126,8 +126,7 @@ OptionalDouble avg = IntStream.of(3, 1, 4).average();
 avg.orElse(0.0);       // 2.666...
 ```
 
-Each primitive optional has a smaller API than `Optional<T>` — no `map`/`filter`/`flatMap`, since
-there's no consistent primitive-to-primitive transformation shape to give those methods (unlike
-`Function<T, R>`, which works for any `T`/`R`). Convert to a boxed `Optional<Integer>` first
+Each primitive optional deliberately ships a smaller API than `Optional<T>` — no `map`/`filter`/
+`flatMap`. Convert to a boxed `Optional<Integer>` first
 (`max.stream().boxed().findFirst()`, or simply `max.isPresent() ? Optional.of(max.getAsInt()) : Optional.empty()`)
 if you need to chain those.

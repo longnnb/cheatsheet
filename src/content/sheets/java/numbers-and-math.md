@@ -98,14 +98,15 @@ Math.abs(Integer.MIN_VALUE); // -2147483648 — STILL NEGATIVE. abs() overflows 
 `int` and `long` arithmetic never throws on overflow — it wraps silently, which is a frequent
 source of subtle bugs in size/sum calculations that quietly work for small inputs. When
 correctness matters more than speed, use the `Math.*Exact` family (`addExact`, `multiplyExact`,
-`toIntExact`, ...) — they throw `ArithmeticException` on overflow instead of wrapping.
+`toIntExact`, `absExact`, ...) — they throw `ArithmeticException` on overflow instead of wrapping.
 :::
 
 :::gotcha
 `Math.abs(Integer.MIN_VALUE)` above still returns a negative number, because `int` overflow bites
 `abs()` too: two's-complement `int` has one more negative value than positive, so `-MIN_VALUE` itself
-overflows back to `MIN_VALUE`. There's no way to fix this by widening the argument after the fact —
-if you need the correct positive magnitude, cast to `long` *before* calling `abs`.
+overflows back to `MIN_VALUE`. Widening the *result* after the fact can't fix this — the overflow
+already happened inside `abs()`. If you need the correct positive magnitude, cast to `long` *before*
+calling `abs` (or reach for `Math.absExact(int)`, which throws instead of wrapping on this input).
 :::
 
 ## Parsing and formatting numbers
@@ -171,9 +172,9 @@ BigDecimal price = new BigDecimal("19.99");
 BigDecimal withTax = price.multiply(new BigDecimal("1.08"))
     .setScale(2, RoundingMode.HALF_UP); // round explicitly — BigDecimal never rounds on its own
 
-BigInteger factorial20 = BigInteger.valueOf(1);
-for (int i = 2; i <= 20; i++) {
-    factorial20 = factorial20.multiply(BigInteger.valueOf(i)); // 20! overflows long — BigInteger has no upper bound
+BigInteger factorial21 = BigInteger.ONE;
+for (int i = 2; i <= 21; i++) {
+    factorial21 = factorial21.multiply(BigInteger.valueOf(i)); // 21! overflows long — BigInteger has no upper bound
 }
 
 BigInteger big = new BigInteger("123456789012345678901234567890");

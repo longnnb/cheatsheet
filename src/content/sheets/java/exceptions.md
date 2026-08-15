@@ -125,9 +125,10 @@ class Dog extends Animal {
 
 An override may declare the **same or fewer/narrower** checked exceptions than the method it
 overrides, never more or broader ones — otherwise code written against the parent type
-(`Animal a = new Dog(); a.makeSound();`) would compile against `Animal`'s narrower `throws` clause
-but could still throw something the call site never agreed to handle. Unchecked exceptions aren't
-constrained by this rule at all, since the compiler was never enforcing them in the first place.
+(`Animal a = new Dog(); a.makeSound();`) would compile against whatever `Animal` declares in its
+`throws` clause, yet could still throw something at runtime that call site never agreed to handle.
+Unchecked exceptions aren't constrained by this rule at all, since the compiler was never enforcing
+them in the first place.
 
 ## try-with-resources
 

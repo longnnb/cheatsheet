@@ -227,20 +227,17 @@ class NumberBox<T extends Number> {
 
 class IntBox extends NumberBox<Integer> {
     @Override
-    void set(Integer value) { /* ... */ } // looks like it overrides set(T), but erasure makes the
-                                            // parent's erased signature set(Number), not set(Integer)
+    void set(Integer value) { /* ... */ } // a real override, even though erasure makes the parent's
+                                            // erased signature set(Number), not set(Integer)
 }
 ```
 
-To make that override actually work polymorphically, the compiler silently generates a hidden
-**bridge method** — `IntBox.set(Number)` — that casts its argument and forwards to
-`set(Integer)`. You never write this yourself; it's invisible in source and only shows up via
-reflection (`IntBox.class.getDeclaredMethods()` lists both `set(Integer)` and the synthetic
-`set(Number)`). This is also the mechanism that makes the erasure-based overload restriction above
-necessary in the first place. Bridge methods are also exactly what shows up when inspecting a class
-with `getDeclaredMethods()` at runtime — see
-[Annotations & Reflection](/java/annotations-and-reflection#class-objects-and-inspection) for the
-rest of that API.
+To make that override actually work polymorphically at the erased-bytecode level, the compiler
+silently generates a hidden **bridge method** — `IntBox.set(Number)` — that casts its argument and
+forwards to `set(Integer)`. You never write this yourself; it's invisible in source and only shows
+up via reflection — `IntBox.class.getDeclaredMethods()` lists both `set(Integer)` and the synthetic
+`set(Number)`, which is the same `getDeclaredMethods()` API covered in
+[Annotations & Reflection](/java/annotations-and-reflection#class-objects-and-inspection).
 
 ## Generic arrays and varargs
 
@@ -256,10 +253,11 @@ static <T> List<T> listOf(T... items) { // varargs desugars to a T[] parameter �
 ```
 
 :::gotcha
-A generic varargs method like `listOf(T... items)` triggers an "unchecked generic array creation"
-warning, because varargs parameters are just sugar for an array parameter, and creating an array
-of an erased type is unsafe for the same reason `new T[10]` doesn't compile. `@SafeVarargs` on a
-`static`, `final`, or `private` method suppresses that warning — but only add it once you've
-verified the method doesn't store anything unsafe into that array or let a reference to it escape;
-the annotation is a promise to the compiler, not a fix.
+A generic varargs method like `listOf(T... items)` triggers a "possible heap pollution from
+parameterized vararg type" warning at its own declaration, and an "unchecked generic array creation"
+warning at every call site — because varargs parameters are just sugar for an array parameter, and
+creating an array of an erased type is unsafe for the same reason `new T[10]` doesn't compile.
+`@SafeVarargs` on a `static`, `final`, or `private` method suppresses both — but only add it once
+you've verified the method doesn't store anything unsafe into that array or let a reference to it
+escape; the annotation is a promise to the compiler, not a fix.
 :::

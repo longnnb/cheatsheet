@@ -41,7 +41,8 @@ String hex = String.format("%08x", 255);    // "000000ff"
 String s2 = "%s is %d years old".formatted("Ada", 36);
 ```
 
-Common specifiers: `%s` string, `%d` int, `%f` float, `%b` boolean, `%n` platform newline.
+Common specifiers: `%s` string, `%d` int, `%f` floating-point (6 decimal places by default), `%b`
+boolean, `%n` platform newline.
 
 ## StringBuilder
 
@@ -108,7 +109,7 @@ s.trim().split(",\\s*");         // ["Hello", "World"]
 "a,b,,".split(",");              // ["a", "b"] — trailing empties are dropped by default
 "a,b,,".split(",", -1);          // ["a", "b", "", ""] — limit -1 keeps trailing empties too
 String.join("-", "a", "b", "c"); // "a-b-c"
-s.isBlank();                     // false — false unless every character is whitespace
+s.isBlank();                     // false — only true if every character is whitespace
 "".isEmpty();                    // true — length is 0, distinct from isBlank's "whitespace only"
 "ab".repeat(3);                  // "ababab"
 
@@ -120,7 +121,9 @@ name.substring(0, 3);             // "Ada" — end index is exclusive
 name.startsWith("Ada");           // true
 name.endsWith("lace");            // true
 name.toCharArray();                // char['A', 'd', 'a', ' ', ...]
-name.chars().filter(c -> c == 'a').count(); // 2 — an IntStream of char code points
+name.chars().filter(c -> c == 'a').count(); // 2 — an IntStream of UTF-16 code UNITS, not code points
+                                              // (use codePoints() instead for full Unicode characters
+                                              // outside the Basic Multilingual Plane)
 
 String.valueOf(42);               // "42" — any type to String, including null-safe for Object
 "line1\nline2".lines().count();   // 2 — splits on line terminators into a Stream<String>
@@ -150,6 +153,8 @@ String continued = """
     but not in the resulting string""";
 ```
 
-Indentation is stripped based on the closing `"""` column, and `"` doesn't need escaping inside
-one — but a trailing `\` before the closing newline suppresses that newline in the resulting
-string, which is how the wrapped example above stays a single line.
+The common leading whitespace stripped from every line is the *minimum* indentation found across all
+non-blank content lines and the closing `"""` line together — so indenting the closing delimiter less
+than the content (or not at all) is what keeps that content indented in the result. `"` doesn't need
+escaping inside a text block, and a trailing `\` before the closing newline suppresses that newline in
+the resulting string, which is how the wrapped example above stays a single line.

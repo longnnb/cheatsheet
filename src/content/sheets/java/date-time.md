@@ -47,11 +47,12 @@ entries:
 
 ```mermaid
 flowchart TD
-    A{Need a time zone?} -- no --> B{Need a time of day?}
-    A -- yes --> C["ZonedDateTime"]
+    A{"Just a machine timestamp,<br/>no calendar fields needed?"} -- yes --> F["Instant"]
+    A -- no --> G{Need a time zone?}
+    G -- no --> B{Need a time of day?}
+    G -- yes --> C["ZonedDateTime"]
     B -- no --> D["LocalDate"]
     B -- yes --> E["LocalDateTime"]
-    A -- "just a machine timestamp,<br/>zone-agnostic" --> F["Instant"]
 ```
 
 | Type | Date | Time | Zone | Typical use |
@@ -81,7 +82,7 @@ LocalDateTime meeting = LocalDateTime.of(2026, 8, 14, 14, 30); // 2026-08-14T14:
 LocalDateTime combined = today.atTime(9, 0);                    // LocalDate + a time-of-day
 
 LocalDate specificDay = today.withDayOfMonth(1);   // jump to a specific field, same as plus/minus but absolute
-LocalDate specificMonth = today.withMonth(Month.JANUARY);
+LocalDate specificMonth = today.with(Month.JANUARY); // withMonth(int) also exists, but takes 1-12, not a Month
 
 LocalDateTime truncated = meeting.truncatedTo(ChronoUnit.HOURS); // 2026-08-14T14:00 — zeroes out anything
                                                                      // smaller than the given unit

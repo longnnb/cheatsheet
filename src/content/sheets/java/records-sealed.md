@@ -79,7 +79,8 @@ use anywhere else.
 
 Records are implicitly `final`, all fields are `final`, and there's no way to add mutable state —
 they're for data, not behavior. `equals()`, `hashCode()`, and `toString()` are generated from every
-component automatically, so records are always safe to use as `HashMap` keys.
+component automatically, so a record is safe to use as a `HashMap` key as long as every component
+itself is immutable (see the shallow-mutability gotcha below for what goes wrong when one isn't).
 
 :::gotcha
 A record's immutability is **shallow**: the `final` field can't be reassigned, but if its type is
@@ -141,9 +142,12 @@ record Range(int start, int end) {
 }
 ```
 
-Reach for the explicit form only when a field needs to be computed differently for storage than the
-name it's exposed under (constructor parameter and stored field diverging) — the compact form can't
-express that, since it always stores exactly the parameter names it declares.
+The compact form can normalize a parameter's *value* by reassigning it (as in the tip above), but it
+can't change *which expression* gets stored into which field — every component is always stored under
+its own declared name. Reach for the explicit form only in the rare case where a field's stored value
+needs to come from a genuinely different expression than a same-named parameter reassignment can
+express — the compact form covers nearly everything else and is the better default since it can't
+forget to assign a field.
 
 ## sealed interfaces and classes
 

@@ -106,8 +106,11 @@ Matcher.quoteReplacement("$100");                 // escapes $ and \ so a replac
 
 :::tip
 For anything used more than once — inside a loop, or called repeatedly — compile a `Pattern` once
-into a `static final` field and reuse its `Matcher`, instead of calling `String.matches`/`replaceAll`
-repeatedly: each of those String-level calls recompiles the pattern from scratch every time.
+into a `static final` field instead of calling `String.matches`/`replaceAll` repeatedly: each of
+those String-level calls recompiles the pattern from scratch every time. `Pattern` itself is
+immutable and safe to share this way, but `Matcher` is **not** thread-safe — call `pattern.matcher(s)`
+to get a fresh `Matcher` for each use (or `reset()` an existing one within a single thread), rather
+than sharing one `Matcher` instance across calls or threads.
 :::
 
 ## Character classes and quantifiers

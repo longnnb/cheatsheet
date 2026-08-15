@@ -143,10 +143,11 @@ Consumer<String> printTwice = print.andThen(print); // runs both consumers in se
 ```
 
 `andThen` and `compose` both chain two functions, just in opposite order — `f.andThen(g)` runs `f`
-then `g`, `f.compose(g)` runs `g` then `f`. `Predicate` has no `compose` (composing boolean logic
-symmetrically doesn't need a "which one first" distinction), only `and`/`or`/`negate` plus the static
-`Predicate.not(...)`, which reads better than `.negate()` when the predicate itself is a bare method
-reference.
+then `g`, `f.compose(g)` runs `g` then `f`. Both work by feeding one function's *output* into the
+next function's input, which is exactly what `Predicate` has no use for: its output is always a
+`boolean`, not a value meant to feed onward into another predicate. `Predicate` only has `and`/`or`/
+`negate` plus the static `Predicate.not(...)`, which reads better than `.negate()` when the predicate
+itself is a bare method reference.
 
 ## Variable capture
 
@@ -166,4 +167,4 @@ A lambda can read any local variable from its enclosing scope, but that variable
 `final`. This is because the lambda may run later or on another thread, after the enclosing
 method has already returned; Java captures the *value* at creation time, not a live reference to
 the variable. To accumulate state across lambda calls, capture a mutable *object* instead (an
-array, an `AtomicInteger`, a field) — its reference stays unchanged even though its contents don't.
+array, an `AtomicInteger`, a field) — its reference stays unchanged even though its contents do.

@@ -175,16 +175,19 @@ CompletableFuture<Integer> withFallback = CompletableFuture.supplyAsync(() -> sl
     .completeOnTimeout(-1, 2, TimeUnit.SECONDS); // completes successfully with -1 instead of failing
 
 CompletableFuture<Integer> cancellable = CompletableFuture.supplyAsync(() -> slowCall());
-boolean wasCancelled = cancellable.cancel(true); // marks the future as cancelled
+boolean wasCancelled = cancellable.cancel(true); // marks the future as cancelled; false instead if
+                                                    // the task had already completed by this point
 if (wasCancelled) {
-    assert cancellable.isCancelled(); // cancel can be false if the task already completed
+    assert cancellable.isCancelled();
 }
 ```
 
 :::gotcha
 `cancel()` on a `CompletableFuture` doesn't forcibly stop a task that's already running — there's
 no thread for the future to reach in and interrupt unless the task itself periodically checks
-`Thread.isInterrupted()`. Treat `cancel()` as "stop waiting for this and treat it as failed", not
+`Thread.isInterrupted()`. The `true` argument above (`mayInterruptIfRunning`) is accepted for
+`Future` interface compatibility but is **ignored** by `CompletableFuture`'s implementation; passing
+`false` behaves identically. Treat `cancel()` as "stop waiting for this and treat it as failed", not
 as a guaranteed way to kill in-flight work.
 :::
 

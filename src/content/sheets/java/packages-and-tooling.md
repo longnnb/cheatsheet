@@ -71,9 +71,10 @@ java -jar app.jar                    # run a jar — needs a Main-Class entry in
 javadoc -d docs HelloWorld.java      # generates HTML API docs from /** ... */ comments into docs/
 ```
 
-The signature must be exactly `public static void main(String[] args)` — `public` so the JVM
-launcher can call it from outside the class, `static` so it can be called with no instance to call
-it on, and that specific parameter type so the JVM knows how to hand it command-line arguments.
+The signature must be `public static void main(String[] args)` (a `String... args` varargs parameter
+works too, and the parameter name is not fixed) — `public` so the JVM launcher can call it from
+outside the class, `static` so it can be called with no instance to call it on, and a `String[]`-
+compatible parameter so the JVM knows how to hand it command-line arguments.
 
 A runnable jar needs a `Main-Class` entry in its manifest, either added at packaging time
 (`jar --create --file app.jar --main-class HelloWorld -C out .`) or declared once in a build tool
@@ -93,6 +94,7 @@ src/test/java/...      # test code (see the Testing sheet)
 ```xml
 <!-- Maven: pom.xml -->
 <project>
+    <modelVersion>4.0.0</modelVersion>
     <groupId>com.example</groupId>
     <artifactId>billing</artifactId>
     <version>1.0.0</version>

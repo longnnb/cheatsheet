@@ -183,6 +183,8 @@ class User implements Serializable {
         this.name = name;
         this.sessionToken = sessionToken;
     }
+
+    String sessionToken() { return sessionToken; }
 }
 
 try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream("user.ser"))) {
@@ -192,7 +194,7 @@ try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream("user.
 try (ObjectInputStream in = new ObjectInputStream(new FileInputStream("user.ser"))) {
     User loaded = (User) in.readObject(); // readObject() returns Object; cast to the real type — and
                                              // declares checked ClassNotFoundException on top of IOException
-    System.out.println(loaded.sessionToken); // null — transient fields never round-trip, by design
+    System.out.println(loaded.sessionToken()); // null — transient fields never round-trip, by design
 }
 ```
 
@@ -203,9 +205,13 @@ once a class is ever actually serialized anywhere persistent.
 
 :::gotcha
 **Never call `readObject()` on data from an untrusted source.** Deserialization reconstructs
-arbitrary object graphs by invoking constructors and setters the caller doesn't otherwise control,
-which has been the root cause of numerous remote-code-execution vulnerabilities in the Java
-ecosystem (deserialization gadget chains). Native Java serialization is also a legacy, Java-only
+arbitrary object graphs *without* running the class's normal constructor or any setters — it builds
+objects directly from the byte stream and relies on side effects that fire during that reconstruction
+(`readObject`/`readResolve` methods, `hashCode()`/`equals()` running as objects are reinserted into
+a `HashMap`, ...) to do its work. Chaining those side effects across classes already present on the
+classpath is exactly what a deserialization gadget chain exploits, and has been the root cause of
+numerous remote-code-execution vulnerabilities in the Java ecosystem. Native Java serialization is
+also a legacy, Java-only
 format — prefer JSON (see [JSON with Jackson](/java/json-with-jackson)) or another explicit,
 schema-checked format for anything crossing a trust boundary or for any new persistent/network
 protocol — reserve `ObjectOutputStream` for genuinely trusted, same-application data (e.g. a local

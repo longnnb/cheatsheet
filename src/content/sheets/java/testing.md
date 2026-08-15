@@ -88,11 +88,10 @@ class CalculatorTest {
 
     @Test
     void groupsRelatedAssertions() {
-        Calculator calc = new Calculator();
         assertAll("calculator",
-            () -> assertEquals(4, calc.add(2, 2)),
-            () -> assertEquals(0, calc.add(0, 0))
-        ); // BOTH run even if the first fails — a single assertEquals would stop at the first failure
+            () -> assertEquals(4, Calculator.add(2, 2)),
+            () -> assertEquals(0, Calculator.add(0, 0))
+        ); // BOTH run even if the first fails — two separate assertEquals calls would stop at the first failure
     }
 
     @Test
