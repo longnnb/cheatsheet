@@ -15,7 +15,7 @@ entries:
     keywords: [ObjectMapper, readValue, writeValueAsString, record, JsonProperty]
   - name: Generic collections
     anchor: generic-collections
-    summary: Preserve a generic type such as List User with TypeReference.
+    summary: Preserve a generic type such as a list of User with TypeReference.
     keywords: [TypeReference, List, generics, type erasure]
   - name: Unknown fields and mapper reuse
     anchor: unknown-fields-and-mapper-reuse
@@ -32,7 +32,7 @@ built-in [HTTP Client](/java/http-client):
 <dependency>
     <groupId>com.fasterxml.jackson.core</groupId>
     <artifactId>jackson-databind</artifactId>
-    <version><!-- choose and centrally manage a current compatible version --></version>
+    <version>2.22.1</version>
 </dependency>
 ```
 

@@ -168,13 +168,6 @@ closing/suppressed-exception rules, which apply here unchanged.
 
 ## Object serialization
 
-:::warning
-Native Java serialization is a legacy, Java-specific format with a history of unsafe deserialization
-of untrusted data. Never pass untrusted bytes to `ObjectInputStream`; prefer an explicit format such
-as JSON, Protocol Buffers, or a database schema for new persistent or network protocols. This
-section is primarily for recognizing and maintaining existing code.
-:::
-
 `ObjectOutputStream`/`ObjectInputStream` wrap another stream (following the same nesting idiom as
 above) to write/read an entire object graph as bytes, provided every class in that graph implements
 the marker interface `Serializable`.
@@ -199,7 +192,7 @@ try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream("user.
 try (ObjectInputStream in = new ObjectInputStream(new FileInputStream("user.ser"))) {
     User loaded = (User) in.readObject(); // readObject() returns Object; cast to the real type — and
                                              // declares checked ClassNotFoundException on top of IOException
-    loaded.sessionToken; // null — transient fields never round-trip, by design
+    System.out.println(loaded.sessionToken); // null — transient fields never round-trip, by design
 }
 ```
 
@@ -212,10 +205,12 @@ once a class is ever actually serialized anywhere persistent.
 **Never call `readObject()` on data from an untrusted source.** Deserialization reconstructs
 arbitrary object graphs by invoking constructors and setters the caller doesn't otherwise control,
 which has been the root cause of numerous remote-code-execution vulnerabilities in the Java
-ecosystem (deserialization gadget chains). Prefer JSON (see
-[JSON with Jackson](/java/json-with-jackson)) or another explicit,
-schema-checked format for anything crossing a trust boundary — reserve `ObjectOutputStream` for
-genuinely trusted, same-application data (e.g. a local cache file only your own process writes).
+ecosystem (deserialization gadget chains). Native Java serialization is also a legacy, Java-only
+format — prefer JSON (see [JSON with Jackson](/java/json-with-jackson)) or another explicit,
+schema-checked format for anything crossing a trust boundary or for any new persistent/network
+protocol — reserve `ObjectOutputStream` for genuinely trusted, same-application data (e.g. a local
+cache file only your own process writes), and treat this section as maintenance knowledge for
+existing code.
 :::
 
 ## Console input and output

@@ -46,7 +46,8 @@ int squared = Calculator.square(4);
 ```
 
 A declaration is `modifiers returnType name(parameters) { body }`. The method signature used for
-overloading is its name plus parameter types—not its return type, parameter names, or `throws` list.
+overloading is its name plus parameter types — not its return type, parameter names, or `throws`
+list.
 
 ## Return values and early return
 

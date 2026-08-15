@@ -88,7 +88,7 @@ promotion. Prefer `Integer`/`Long` helpers such as `bitCount`, `rotateLeft`, and
 
 Useful order from tighter to looser binding: postfix, unary, multiplication, addition, shifts,
 relational/`instanceof`, equality, bitwise, `&&`, `||`, ternary, assignment. You rarely need to
-memorize the entire table—parenthesize mixed operators when the grouping is not immediately clear.
+memorize the entire table — parenthesize mixed operators when the grouping is not immediately clear.
 
 ```java
 int result = 2 + 3 * 4;       // 14: multiplication first
