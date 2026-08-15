@@ -82,13 +82,28 @@ The default master changelog is `db/changelog/db.changelog-master.yaml`.
 
 ## Migration naming and ordering
 
+```text
+V1__create_orders.sql
+V2__add_orders_status_index.sql
+V2.1__backfill_order_totals.sql
+```
+
 Never edit a migration already applied to a shared environment. Add a new forward migration.
-Checksums detect rewritten history; unique, monotonic IDs keep execution deterministic.
+Checksums detect rewritten history; unique, monotonic version numbers keep execution deterministic.
 
 ## Baselines and validation
 
+```yaml
+spring:
+  flyway:
+    baseline-on-migrate: true
+    baseline-version: 1
+    validate-on-migrate: true
+```
+
 Baseline an existing production schema only after comparing it with the intended model and backing it
-up. Validation failure is a release blocker. Use repair only after understanding why history differs.
+up. Validation failure is a release blocker. Use `flyway repair` only after understanding why history
+differs.
 
 ## Environment migration policy
 
@@ -97,6 +112,22 @@ job before new instances start. That job can have DDL privileges while the appli
 only runtime DML permissions.
 
 ## Test migrations
+
+```java
+@SpringBootTest
+@Testcontainers
+class MigrationHistoryTest {
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17-alpine");
+
+    @Test
+    void appliesTheFullHistory(@Autowired JdbcClient jdbc) {
+        Integer orders = jdbc.sql("select count(*) from orders").query(Integer.class).single();
+        assertThat(orders).isZero();
+    }
+}
+```
 
 Start an empty database container, run the full history, boot the persistence context, and exercise
 representative reads and writes. Also test upgrades from a recent production snapshot for risky

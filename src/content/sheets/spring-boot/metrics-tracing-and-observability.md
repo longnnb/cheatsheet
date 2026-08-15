@@ -45,6 +45,13 @@ entries:
 
 ## Micrometer registries
 
+```xml
+<dependency>
+    <groupId>io.micrometer</groupId>
+    <artifactId>micrometer-registry-prometheus</artifactId>
+</dependency>
+```
+
 Actuator integrates Micrometer. Add one registry implementation, such as Prometheus, and Boot binds
 the application `MeterRegistry` to it. Avoid constructing a separate registry that bypasses common
 tags and lifecycle management.
@@ -86,11 +93,28 @@ high-cardinality values belong only on traces when safe.
 
 ## Tracing and propagation
 
-Add Micrometer tracing with an exporter. Boot instruments supported server and client boundaries and
-propagates standard trace headers. Background executors and messaging boundaries need explicit
-context propagation support.
+```xml
+<dependency>
+    <groupId>io.micrometer</groupId>
+    <artifactId>micrometer-tracing-bridge-otel</artifactId>
+</dependency>
+<dependency>
+    <groupId>io.opentelemetry</groupId>
+    <artifactId>opentelemetry-exporter-otlp</artifactId>
+</dependency>
+```
+
+Boot instruments supported server and client boundaries and propagates standard W3C trace headers.
+Background executors and messaging boundaries need explicit context propagation support.
 
 ## Sampling
+
+```yaml
+management:
+  tracing:
+    sampling:
+      probability: 0.1
+```
 
 Sampling limits exported traces, not metrics. Start with a probability appropriate to traffic and
 backend capacity, then use tail or rules-based sampling at the collector when error and slow traces
@@ -98,8 +122,23 @@ must be retained.
 
 ## Prometheus and OTLP export
 
-Prometheus scrapes the secured Actuator `prometheus` endpoint. OTLP exporters send metrics or traces
-to an OpenTelemetry collector. Configure endpoints and credentials externally.
+```yaml
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  otlp:
+    metrics:
+      export:
+        url: http://collector:4318/v1/metrics
+    tracing:
+      endpoint: http://collector:4318/v1/traces
+```
+
+Prometheus scrapes the secured Actuator `prometheus` endpoint at `/actuator/prometheus`. OTLP
+exporters push metrics or traces to an OpenTelemetry collector instead. Configure endpoints and
+credentials externally.
 
 ## Cardinality and sensitive data
 

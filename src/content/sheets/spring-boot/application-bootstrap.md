@@ -83,10 +83,16 @@ java -jar orders.jar --catalog.refresh=true seed-data.json
 ```java
 @Component
 class ImportArguments {
+    private final boolean refresh;
+    private final List<String> files;
+
     ImportArguments(ApplicationArguments args) {
-        boolean refresh = args.containsOption("catalog.refresh");
-        List<String> files = args.getNonOptionArgs();
+        this.refresh = args.containsOption("catalog.refresh");
+        this.files = args.getNonOptionArgs();
     }
+
+    boolean shouldRefresh() { return refresh; }
+    List<String> files() { return files; }
 }
 ```
 

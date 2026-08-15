@@ -45,8 +45,11 @@ spring:
     uri: mongodb://localhost:27017/orders
 ```
 
-Use the exact property namespace documented for the selected Boot line; Boot 4 reorganized several
-technology modules and configuration namespaces.
+:::version
+**Spring Boot 3.5:** the property is `spring.data.mongodb.uri`. Boot 4 moved MongoDB configuration
+off the `spring.data.mongodb` namespace to `spring.mongodb`; Redis configuration was not affected and
+stays under `spring.data.redis` in both lines.
+:::
 
 ## MongoDB repositories and template
 
@@ -64,8 +67,16 @@ updates, aggregation pipelines, and bulk operations.
 
 ## Redis configuration and template
 
-Add `spring-boot-starter-data-redis`. Boot configures a connection factory and templates from the Redis
-connection properties.
+Add `spring-boot-starter-data-redis`. Boot configures a connection factory and templates from the
+`spring.data.redis.*` connection properties:
+
+```yaml
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+```
 
 ```java
 stringRedisTemplate.opsForValue()
@@ -84,7 +95,7 @@ class CacheConfiguration { }
 ```
 
 Boot configures a `CacheManager` when a supported provider is present. Cache annotations work through
-Spring proxies, so same-instance calls bypass interception.
+Spring proxies (see AOP and Application Events), so same-instance calls bypass interception.
 
 ## Cacheable CachePut and CacheEvict
 
@@ -101,6 +112,13 @@ public void delete(long id) { /* delete */ }
 
 Cache only stable, expensive results. Never cache a user-specific result without including the
 authorization context in the key.
+
+:::gotcha
+`@Cacheable(key = "#id")` on a method that also depends on the caller's permissions caches across
+users: the first caller's result — including any fields scoped to their access — gets served to the
+next caller who requests the same `id`. Include the tenant or principal in the key whenever the
+result varies by who is asking.
+:::
 
 ## Cache keys TTL and serialization
 

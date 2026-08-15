@@ -74,13 +74,25 @@ maps kebab-case keys to Java component names.
 @ConfigurationProperties("orders.client")
 public record OrderClientProperties(
     @NotNull URI baseUrl,
-    @NotNull @Positive Duration connectTimeout,
+    @NotNull Duration connectTimeout,
     @Min(1) int maxConnections
-) {}
+) {
+    public OrderClientProperties {
+        if (connectTimeout != null && (connectTimeout.isNegative() || connectTimeout.isZero())) {
+            throw new IllegalArgumentException("orders.client.connect-timeout must be positive");
+        }
+    }
+}
 ```
 
-With the Validation starter, invalid configuration fails startup with its property path and rejected
-value.
+With the Validation starter, `@NotNull` and `@Min` failures fail startup with their property path
+and rejected value.
+
+:::gotcha
+Bean Validation constraints like `@Positive` and `@Min` do not have a registered validator for
+`Duration` or `DataSize` — annotating one throws `UnexpectedTypeException` at startup, not a
+validation failure. Check ranges on those types in the record's compact constructor instead.
+:::
 
 ## Duration and data size conversion
 

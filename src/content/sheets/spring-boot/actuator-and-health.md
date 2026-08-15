@@ -65,10 +65,28 @@ management:
         include: health,info,prometheus
 ```
 
-Only health is exposed over HTTP by default in typical configurations. Never expose every endpoint
+By default only `health` is exposed over HTTP
+(`management.endpoints.web.exposure.include=health`). Never expose every endpoint with a wildcard
 without evaluating the data and operations each one reveals.
 
+:::gotcha
+`management.endpoints.web.exposure.include=*` also publishes `env`, `beans`, `heapdump`, and
+`shutdown` if they are on the classpath. Enumerate the endpoints you actually need instead.
+:::
+
 ## Secure management endpoints
+
+```java
+@Bean
+SecurityFilterChain actuatorSecurity(HttpSecurity http) throws Exception {
+    return http.securityMatcher(EndpointRequest.toAnyEndpoint())
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers(EndpointRequest.to("health", "info")).permitAll()
+            .anyRequest().hasRole("OPERATOR"))
+        .httpBasic(Customizer.withDefaults())
+        .build();
+}
+```
 
 Use a dedicated `SecurityFilterChain` with `EndpointRequest` matchers, network controls, and operator
 credentials. Health probes may be public to the platform while configuration, environment, heap dump,
@@ -89,6 +107,21 @@ management:
 Health groups provide different component sets for routing, operators, and public status.
 
 ## Liveness and readiness probes
+
+```yaml
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+```
+
+```yaml
+livenessProbe:
+  httpGet: { path: /actuator/health/liveness, port: 8080 }
+readinessProbe:
+  httpGet: { path: /actuator/health/readiness, port: 8080 }
+```
 
 Liveness answers whether the process can recover without restart. It should not depend on a remote
 database that could cause every replica to restart together. Readiness answers whether this instance
@@ -111,16 +144,43 @@ Keep checks fast, bounded by a timeout, and free of secrets.
 
 ## Info contributors
 
-The build plugin can generate build metadata; a git plugin can add commit data. A custom
-`InfoContributor` may publish version or safe feature state. Treat the public info endpoint as
-internet-visible unless secured.
+```java
+@Component
+class FeatureInfoContributor implements InfoContributor {
+    public void contribute(Info.Builder builder) {
+        builder.withDetail("features", Map.of("audit", true));
+    }
+}
+```
+
+The Maven or Gradle build plugin can generate build metadata (`management.info.build.enabled`); a git
+plugin can add commit data. A custom `InfoContributor` may publish version or safe feature state.
+Treat the public info endpoint as internet-visible unless secured.
 
 ## Custom endpoints
+
+```java
+@Component
+@Endpoint(id = "catalogCache")
+class CatalogCacheEndpoint {
+    @ReadOperation
+    Map<String, Object> cacheStats() { return catalog.cacheStats(); }
+
+    @WriteOperation
+    void evict() { catalog.evictCache(); }
+}
+```
 
 Use `@Endpoint` with `@ReadOperation` and `@WriteOperation` for operator functions that should work
 across HTTP and JMX. Prefer normal controllers for business APIs.
 
 ## Separate management port
 
-Set `management.server.port` and optionally `management.server.address`. A separate port is defense in
-depth only when firewall or service routing actually isolates it.
+```yaml
+management:
+  server:
+    port: 9001
+    address: 127.0.0.1
+```
+
+A separate port is defense in depth only when firewall or service routing actually isolates it.

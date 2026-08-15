@@ -46,11 +46,26 @@ report; it is different from setting the root logger to DEBUG.
 
 ## Read condition reports
 
-For a missing bean, locate its auto-configuration and inspect negative matches from top to bottom.
+```text
+   DataSourceAutoConfiguration matched:
+      - AnyNestedCondition 0 matched 1 did not; NestedCondition on
+        DataSourceAutoConfiguration.EmbeddedDatabaseCondition ...
+
+   CacheAutoConfiguration#cacheManager did not match:
+      - @ConditionalOnMissingBean (types: CacheManager) found bean 'orders' (OnBeanCondition)
+```
+
+For a missing bean, locate its auto-configuration and read negative matches from top to bottom.
 Typical causes are a missing class, a disabled property, the wrong application type, or an existing
 bean that caused the default to back off.
 
 ## Inspect beans and configuration
+
+```bash
+curl localhost:8080/actuator/beans
+curl localhost:8080/actuator/configprops
+curl localhost:8080/actuator/mappings
+```
 
 The secured Actuator `beans`, `conditions`, `configprops`, `env`, and `mappings` endpoints reveal
 effective runtime state. Sanitize secrets and do not expose them publicly. Compare effective values,
@@ -86,9 +101,15 @@ before changing scan boundaries or initialization.
 
 ## Lazy initialization
 
-`spring.main.lazy-initialization=true` can reduce startup work, but errors move to first use and the
-first request becomes slower. Prefer correcting unnecessary eager work; use lazy initialization only
-with readiness warmup and tests.
+```yaml
+spring:
+  main:
+    lazy-initialization: true
+```
+
+This can reduce startup work, but errors move to first use and the first request becomes slower.
+Prefer correcting unnecessary eager work; use lazy initialization only with readiness warmup and
+tests.
 
 ## Thread and connection pool exhaustion
 

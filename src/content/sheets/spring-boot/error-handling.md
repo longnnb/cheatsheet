@@ -7,6 +7,7 @@ updated: 2026-08-15
 entries:
   - name: ExceptionHandler
     anchor: exceptionhandler
+    concept: exception-handling
     summary: Handle a controller exception near its source.
     keywords: [ExceptionHandler, controller, exception]
   - name: ControllerAdvice
@@ -74,11 +75,30 @@ problem type, not localized human text.
 
 ## Validation error responses
 
-Handle `MethodArgumentNotValidException` and map its field errors to a list such as
-`{field, code, message}`. Do not return the rejected value for passwords, tokens, or other sensitive
-fields.
+```java
+@ExceptionHandler(MethodArgumentNotValidException.class)
+ProblemDetail invalid(MethodArgumentNotValidException ex) {
+    List<Map<String, String>> errors = ex.getBindingResult().getFieldErrors().stream()
+        .map(e -> Map.of("field", e.getField(), "code", e.getCode(), "message", e.getDefaultMessage()))
+        .toList();
+    ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+    problem.setProperty("errors", errors);
+    return problem;
+}
+```
+
+Map field errors to a list such as `{field, code, message}`. Do not return the rejected value for
+passwords, tokens, or other sensitive fields.
 
 ## Built in error endpoint
+
+```yaml
+server:
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+```
 
 Uncaught failures are routed through Boot error handling, backed by `ErrorAttributes` and
 `BasicErrorController`. Customize expected API failures with advice; replace the fallback only when a
@@ -86,6 +106,16 @@ single application-wide contract requires it.
 
 ## Safe error details
 
+```java
+@ExceptionHandler(Exception.class)
+ProblemDetail unexpected(Exception ex) {
+    String correlationId = UUID.randomUUID().toString();
+    log.error("Unhandled error [{}]", correlationId, ex);
+    ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.INTERNAL_SERVER_ERROR);
+    problem.setProperty("correlationId", correlationId);
+    return problem;
+}
+```
+
 Production responses should not expose stack traces, exception class names, SQL, or internal paths.
-Log an opaque correlation ID with the exception and return that ID to the caller. Configure
-`server.error.include-message` and related settings conservatively by environment.
+Log an opaque correlation ID with the exception and return that ID to the caller.

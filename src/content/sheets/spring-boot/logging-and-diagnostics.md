@@ -94,18 +94,51 @@ fields, not inside a preformatted message.
 
 ## Logback Spring configuration
 
+```xml
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <springProfile name="production">
+        <root level="INFO"/>
+    </springProfile>
+    <springProperty name="appName" source="spring.application.name"/>
+</configuration>
+```
+
 Use `logback-spring.xml` rather than `logback.xml` to access Boot extensions such as
 `<springProfile>` and `<springProperty>`. Include Boot defaults before replacing patterns or appenders,
 and test the configuration in both local and production profiles.
 
 ## MDC and correlation IDs
 
-Add a request filter that accepts or creates a safe correlation ID, places it in MDC, returns it in a
-response header, and clears MDC in a `finally` block. Tracing libraries already expose trace and span
-IDs; reuse those when possible.
+```java
+@Component
+class CorrelationIdFilter extends OncePerRequestFilter {
+    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
+            throws IOException, ServletException {
+        String id = Optional.ofNullable(req.getHeader("X-Correlation-Id"))
+            .orElseGet(() -> UUID.randomUUID().toString());
+        MDC.put("correlationId", id);
+        res.setHeader("X-Correlation-Id", id);
+        try {
+            chain.doFilter(req, res);
+        } finally {
+            MDC.clear();
+        }
+    }
+}
+```
+
+Accept or create a safe correlation ID, place it in MDC, return it in a response header, and clear
+MDC in a `finally` block. Tracing libraries already expose trace and span IDs; reuse those when
+possible.
 
 ## Startup banners and failure reports
 
-Set `spring.main.banner-mode=off` or provide `banner.txt` for cosmetic control. More importantly, read
-the first Boot failure analysis: it often identifies a missing bean, invalid property, occupied port,
-or suggested action directly.
+```yaml
+spring:
+  main:
+    banner-mode: off
+```
+
+More importantly, read the first Boot failure analysis: it often identifies a missing bean, invalid
+property, occupied port, or suggested action directly.

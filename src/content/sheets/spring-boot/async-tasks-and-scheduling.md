@@ -67,8 +67,9 @@ public CompletableFuture<Receipt> emailReceipt(long orderId) {
 }
 ```
 
-`@Async` is proxy-based. Calls from another bean are intercepted; same-instance calls are not. Return
-`CompletableFuture` when the caller must observe completion.
+`@Async` is proxy-based, the same mechanism covered in AOP and Application Events: calls from another
+bean are intercepted, same-instance calls are not. Return `CompletableFuture` when the caller must
+observe completion.
 
 ## Async errors
 

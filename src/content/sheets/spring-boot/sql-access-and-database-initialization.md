@@ -112,6 +112,12 @@ Boot can execute `schema.sql` and `data.sql`. It initializes embedded databases 
 
 Use Flyway or Liquibase for production schema history. Do not combine several schema owners.
 
+:::gotcha
+`spring.sql.init.mode=always` against a persistent external database re-runs `schema.sql`/`data.sql`
+on every startup, not just the first one. Without `IF NOT EXISTS`/idempotent statements, a second
+deployment fails on a duplicate table or corrupts seed data.
+:::
+
 ## Multiple data sources
 
 Define separate `DataSourceProperties` and `DataSource` beans with different prefixes, mark one

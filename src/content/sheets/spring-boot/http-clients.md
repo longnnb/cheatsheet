@@ -90,11 +90,28 @@ incrementally to `RestClient`.
 
 ## Timeouts
 
+```yaml
+spring:
+  http:
+    client:
+      connect-timeout: 2s
+      read-timeout: 5s
+```
+
 Configure connection, response, and pool-acquisition timeouts for the underlying request factory.
 Choose values from service-level objectives and retries, not arbitrary long defaults. A client timeout
 must be shorter than the caller's overall deadline.
 
 ## SSL bundles
+
+```java
+@Bean
+RestClient catalogClient(RestClient.Builder builder, RestClientSsl ssl) {
+    return builder.baseUrl("https://catalog.example")
+        .apply(ssl.fromBundle("catalog-client"))
+        .build();
+}
+```
 
 Define key and trust material under `spring.ssl.bundle` and apply a named bundle through the client
 builder. This centralizes passwords, protocols, and certificate rotation instead of hand-building an
@@ -106,6 +123,14 @@ Managed builders attach observations that produce request duration metrics and t
 Avoid high-cardinality tags such as raw IDs in URLs; use URI templates.
 
 ## Mock remote services
+
+```java
+MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+server.expect(requestTo("/products/sku-1"))
+    .andRespond(withSuccess("""
+        {"sku": "sku-1", "name": "Widget"}
+        """, MediaType.APPLICATION_JSON));
+```
 
 Use `MockRestServiceServer` for Spring clients when supported, or a local mock HTTP server for
 transport-level behavior. Assert method, path, headers, timeout/error mapping, and response decoding.

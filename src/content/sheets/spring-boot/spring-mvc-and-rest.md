@@ -84,6 +84,12 @@ List<OrderView> list(
 Missing required inputs produce a 400 response. For a large set of related query parameters, bind a
 dedicated object instead of growing the method signature indefinitely.
 
+:::gotcha
+`@RequestParam(defaultValue = ...)` implicitly makes the parameter optional — a caller that misspells
+`?page=1` as `?pge=1` gets a silently defaulted result instead of a 400. Reserve `defaultValue` for
+inputs where a missing value is genuinely a valid, expected case.
+:::
+
 ## ResponseEntity and status codes
 
 ```java

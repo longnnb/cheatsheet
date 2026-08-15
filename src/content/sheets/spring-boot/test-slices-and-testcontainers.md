@@ -71,15 +71,50 @@ or types matter.
 
 ## JsonTest
 
+```java
+@JsonTest
+class OrderViewJsonTest {
+    @Autowired JacksonTester<OrderView> json;
+
+    @Test
+    void writesOrderStatus() throws IOException {
+        assertThat(json.write(new OrderView(1, "PAID")))
+            .extractingJsonPathStringValue("$.order_status").isEqualTo("PAID");
+    }
+}
+```
+
 Inject `JacksonTester<OrderView>` and assert the serialized JSON path or deserialize a fixture. This
 isolates JSON modules, annotations, and custom mapper settings.
 
 ## RestClientTest
 
+```java
+@RestClientTest(CatalogClient.class)
+class CatalogClientTest {
+    @Autowired CatalogClient client;
+    @Autowired MockRestServiceServer server;
+
+    @Test
+    void findsAProduct() {
+        server.expect(requestTo("/products/sku-1")).andRespond(withSuccess());
+        client.find("sku-1");
+    }
+}
+```
+
 A REST-client slice loads the client and mock HTTP infrastructure without the server side. Assert the
 exact outgoing method, URI, headers, body, and error mapping.
 
 ## MockitoBean and MockitoSpyBean
+
+```java
+@WebMvcTest(OrderController.class)
+class OrderControllerTest {
+    @MockitoBean OrderService orders;
+    @MockitoSpyBean AuditClient auditClient;
+}
+```
 
 `@MockitoBean` replaces a context bean; `@MockitoSpyBean` wraps the real instance. Prefer plain Mockito
 outside Spring when no context is needed.
@@ -91,25 +126,43 @@ Framework's `@MockitoBean` and `@MockitoSpyBean`. Boot 4 removed the old Boot an
 
 ## Import collaborators
 
-Use `@Import(OrderMapper.class)` or a nested `@TestConfiguration` when real focused collaborators are
-part of the behavior. Avoid expanding a slice until it is indistinguishable from `@SpringBootTest`.
+```java
+@WebMvcTest(OrderController.class)
+@Import(OrderMapper.class)
+class OrderControllerTest { }
+```
+
+Use `@Import` or a nested `@TestConfiguration` when real focused collaborators are part of the
+behavior. Avoid expanding a slice until it is indistinguishable from `@SpringBootTest`.
 
 ## Testcontainers
 
 ```java
-@Container
-@ServiceConnection
-static PostgreSQLContainer<?> postgres =
-    new PostgreSQLContainer<>("postgres:17-alpine");
+@SpringBootTest
+@Testcontainers
+class OrderRepositoryIT {
+    @Container
+    @ServiceConnection
+    static PostgreSQLContainer<?> postgres =
+        new PostgreSQLContainer<>("postgres:17-alpine");
+}
 ```
 
-Pin an image version and let the test framework manage lifecycle. A static container can be reused by
-all methods in one class.
+`@Testcontainers` on the class is what starts and stops annotated `@Container` fields; without it,
+the container never launches. Pin an image version and let the test framework manage lifecycle. A
+static container can be reused by all methods in one class.
 
 ## ServiceConnection
 
+```java
+@Container
+@ServiceConnection
+static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17-alpine");
+```
+
 `@ServiceConnection` supplies JDBC URLs, credentials, and other recognized connection details
-automatically. It takes precedence over ordinary connection properties for the test.
+automatically from the container. It takes precedence over ordinary `spring.datasource.*` properties
+for the test.
 
 ## DynamicPropertySource
 

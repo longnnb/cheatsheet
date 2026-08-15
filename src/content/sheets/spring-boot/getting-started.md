@@ -44,7 +44,13 @@ before changing build tools or servlet containers.
 
 :::version
 **Spring Boot 3.5:** use the latest 3.5 maintenance release for a 3.x application. Spring recommends
-reaching 3.5 before migrating to 4.x. Never mix a Boot 4 parent or plugin with Boot 3 starters.
+reaching 3.5 before migrating to 4.x.
+:::
+
+:::gotcha
+Never mix a Boot 4 parent or plugin version with Boot 3 starter artifact names (or the reverse). The
+build resolves without complaint, but the classpath is a hybrid of two incompatible module layouts —
+failures surface at runtime as missing classes or duplicate auto-configuration, not at build time.
 :::
 
 ## Create a project with Spring Initializr

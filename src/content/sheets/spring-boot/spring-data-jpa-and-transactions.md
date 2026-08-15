@@ -120,7 +120,8 @@ transactions when possible.
 
 Unchecked exceptions roll back by default; checked exceptions do not unless configured. The
 `@Transactional` behavior is normally applied through a proxy, so a method calling another
-transactional method on `this` bypasses new interception.
+transactional method on `this` bypasses new interception — see Proxy self invocation in AOP and
+Application Events for why, and the workarounds.
 
 Use non-default propagation and isolation only for a documented consistency requirement.
 
@@ -131,3 +132,9 @@ user identity is required.
 
 Consider `spring.jpa.open-in-view=false` for APIs. Map entities to DTOs inside the service transaction
 instead of allowing lazy SQL during response rendering.
+
+:::gotcha
+`spring.jpa.open-in-view` defaults to `true`. That keeps the persistence context open for the whole
+request, so a lazy association accessed while rendering the response triggers an unplanned query
+outside any explicit transaction — masking N+1 problems until load reveals them.
+:::

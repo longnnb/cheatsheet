@@ -11,6 +11,7 @@ entries:
     keywords: [starter-test, JUnit, AssertJ, test dependency]
   - name: Plain unit tests
     anchor: plain-unit-tests
+    concept: unit-test
     summary: Test application logic without starting Spring.
     keywords: [unit test, JUnit, Mockito, fast]
   - name: SpringBootTest
@@ -40,6 +41,14 @@ entries:
 ---
 
 ## Test dependencies
+
+```xml
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-webmvc-test</artifactId>
+    <scope>test</scope>
+</dependency>
+```
 
 `spring-boot-starter-test` provides general Boot test support with JUnit Jupiter, AssertJ, and Mockito.
 Boot 4 also has focused `spring-boot-starter-<technology>-test` starters; add the one matching the
@@ -82,6 +91,10 @@ alone is a smoke test, not a substitute for assertions.
 
 ## Test web environments
 
+```java
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+```
+
 `MOCK` uses a web application context without a network server. `RANDOM_PORT` starts a real server on
 an available port. `DEFINED_PORT` risks conflicts and `NONE` forces a non-web context.
 
@@ -100,11 +113,35 @@ Prefer property overrides to mutating global system state.
 
 ## HTTP integration tests
 
-Start with `webEnvironment = RANDOM_PORT` and inject the Boot-supported HTTP test client for that
-version. Assert status, headers, JSON, and persistence side effects. Stub only systems outside the
-application boundary.
+```java
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@AutoConfigureRestTestClient
+class OrderApiTest {
+    @Test
+    void createsAnOrder(@Autowired RestTestClient client) {
+        client.post().uri("/orders")
+            .body(new CreateOrder("cust-1", List.of()))
+            .exchange()
+            .expectStatus().isCreated();
+    }
+}
+```
+
+Assert status, headers, JSON, and persistence side effects. Stub only systems outside the application
+boundary.
+
+:::version
+**Spring Boot 4:** `RestTestClient` works against `MOCK` and `RANDOM_PORT` environments alike, but
+is no longer auto-configured — add `@AutoConfigureRestTestClient` explicitly. **Spring Boot 3.5:**
+use `TestRestTemplate` (autowired the same way, no extra annotation needed) or `WebTestClient` from
+the WebFlux test starter for a fluent, assertion-chained API.
+:::
 
 ## Context caching
+
+```java
+@SpringBootTest(properties = "orders.audit.enabled=false") // shares a cache key with identical tests
+```
 
 Spring reuses contexts with equivalent configuration. Excess unique profiles, mock beans, and dynamic
 properties create new cache keys. Avoid `@DirtiesContext` unless a test genuinely corrupts shared

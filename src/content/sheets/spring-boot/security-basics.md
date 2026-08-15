@@ -83,10 +83,23 @@ Store encoded hashes, never plaintext or reversible encrypted passwords. A produ
 
 ## Form login and HTTP Basic
 
+```java
+http.formLogin(Customizer.withDefaults());
+http.httpBasic(Customizer.withDefaults());
+```
+
 Form login fits browser sessions and redirects. HTTP Basic is simple but sends credentials on every
 request and must use TLS. Token-based APIs normally use OAuth2 resource-server support instead.
 
 ## CSRF
+
+```java
+http.csrf(csrf -> csrf
+    .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()));
+
+// stateless bearer-token API only:
+http.csrf(CsrfConfigurer::disable);
+```
 
 CSRF protection should remain enabled for cookie-authenticated browser applications. A stateless API
 that never authenticates through browser-managed credentials can disable it for that chain.
@@ -98,8 +111,20 @@ cookie-authenticated request safe from CSRF.
 
 ## CORS
 
-Provide a `CorsConfigurationSource` with exact allowed origins, methods, and headers, then enable
-`http.cors(...)`. Avoid wildcard origins with credentials.
+```java
+@Bean
+CorsConfigurationSource corsConfigurationSource() {
+    CorsConfiguration config = new CorsConfiguration();
+    config.setAllowedOrigins(List.of("https://orders.example"));
+    config.setAllowedMethods(List.of("GET", "POST"));
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/**", config);
+    return source;
+}
+```
+
+Provide exact allowed origins, methods, and headers, then enable `http.cors(...)` on the filter
+chain. Avoid wildcard origins combined with credentials.
 
 ## Method security
 
@@ -115,6 +140,11 @@ public OrderView cancel(long id) { /* ... */ }
 HTTP rules protect routes; method rules protect business operations invoked through other adapters.
 
 ## Sessions and stateless APIs
+
+```java
+http.sessionManagement(session ->
+    session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+```
 
 Use `SessionCreationPolicy.STATELESS` for bearer-token APIs. Browser applications can use sessions,
 secure and HTTP-only cookies, session fixation protection, and an external session store when

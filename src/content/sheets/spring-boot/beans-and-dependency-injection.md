@@ -94,7 +94,14 @@ PaymentClient primaryPayments() { return new StripePaymentClient(); }
 @Bean("backupPayments")
 PaymentClient backupPayments() { return new OfflinePaymentClient(); }
 
-OrderService(@Qualifier("backupPayments") PaymentClient payments) { }
+@Service
+class RefundService {
+    private final PaymentClient payments;
+
+    RefundService(@Qualifier("backupPayments") PaymentClient payments) {
+        this.payments = payments;
+    }
+}
 ```
 
 `@Primary` supplies a type-based default; `@Qualifier` makes an exceptional selection explicit.
@@ -127,6 +134,12 @@ class RequestAuditContext {
 
 Web scopes need an active request. Prototype scope creates a new instance when requested, but Spring
 does not manage its full destruction lifecycle.
+
+:::gotcha
+Spring hands a prototype bean to its caller and then forgets about it — `@PreDestroy` never runs, and
+nothing releases resources automatically. A prototype bean that opens a connection or a file needs an
+explicit close call from whoever requested it.
+:::
 
 ## Bean lifecycle
 

@@ -64,11 +64,32 @@ provided and extend `SpringBootServletInitializer`.
 
 ## Layered jars
 
+```bash
+java -Djarmode=tools -jar orders.jar extract --layers
+```
+
 Boot jars contain layer metadata separating dependencies, snapshot dependencies, the loader, and
 application code. Container builders can reuse stable dependency layers when only application classes
 change.
 
 ## Dockerfiles
+
+```dockerfile
+FROM eclipse-temurin:21-jre AS builder
+WORKDIR /builder
+COPY target/orders-0.0.1-SNAPSHOT.jar application.jar
+RUN java -Djarmode=tools -jar application.jar extract --layers --destination extracted
+
+FROM eclipse-temurin:21-jre
+RUN useradd -r orders
+USER orders
+WORKDIR /application
+COPY --from=builder /builder/extracted/dependencies/ ./
+COPY --from=builder /builder/extracted/spring-boot-loader/ ./
+COPY --from=builder /builder/extracted/snapshot-dependencies/ ./
+COPY --from=builder /builder/extracted/application/ ./
+ENTRYPOINT ["java", "-jar", "application.jar"]
+```
 
 Use a build stage and a minimal supported JRE runtime. Run as a non-root user, copy only the built
 artifact or extracted layers, set a writable temporary directory, and use exec-form `ENTRYPOINT` so
@@ -115,6 +136,22 @@ Run native tests in CI; JVM success does not prove reflection, proxy, resource, 
 reachability in a native executable.
 
 ## AOT hints and constraints
+
+```java
+class OrderRuntimeHints implements RuntimeHintsRegistrar {
+    @Override
+    public void registerHints(RuntimeHints hints, ClassLoader classLoader) {
+        hints.resources().registerPattern("orders/*.json");
+        hints.reflection().registerType(OrderView.class, MemberCategory.INVOKE_PUBLIC_METHODS);
+    }
+}
+```
+
+```java
+@ImportRuntimeHints(OrderRuntimeHints.class)
+@Configuration
+class OrderConfiguration { }
+```
 
 Prefer libraries with built-in AOT support. Register application reflection, resource patterns,
 serialization, and proxies through `RuntimeHintsRegistrar`. Avoid dynamic classpath scanning and

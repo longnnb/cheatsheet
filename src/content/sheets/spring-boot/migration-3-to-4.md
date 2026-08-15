@@ -53,19 +53,38 @@ entries:
 
 ## Upgrade to latest Spring Boot 3.5
 
-Upgrade the application to the latest 3.5 maintenance release first. Compile with deprecation warnings,
-remove use of deprecated Boot and Spring APIs, run the complete test suite, and capture a production
-behavior baseline.
+```xml
+<parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.5.6</version>
+</parent>
+```
+
+Upgrade to the latest 3.5 maintenance release first. Compile with `-Xlint:deprecation`, remove use of
+deprecated Boot and Spring APIs, run the complete test suite, and capture a production behavior
+baseline before touching the Boot 4 parent version.
 
 This follows the official [Spring Boot 4 migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide).
 
 ## Review dependencies
 
-Compare Boot 3.5 and 4 dependency-management reports. Inventory explicitly versioned libraries and
-Spring portfolio projects such as Spring Cloud, Security, Data, Batch, Kafka, and Session. Upgrade or
-remove incompatible integrations before changing the Boot parent.
+```bash
+./mvnw dependency:tree > before-upgrade.txt
+./gradlew dependencies > before-upgrade.txt
+```
+
+Compare the tree against Boot 4's dependency-management BOM. Inventory explicitly versioned libraries
+and Spring portfolio projects such as Spring Cloud, Security, Data, Batch, Kafka, and Session. Upgrade
+or remove incompatible integrations before changing the Boot parent.
 
 ## Update system requirements
+
+```xml
+<properties>
+    <java.version>21</java.version>
+</properties>
+```
 
 Boot 4 uses Spring Framework 7, Jakarta EE 11, and Servlet 6.1, and requires Java 17 or newer. Java 21
 is the baseline here. Verify Maven or Gradle, servlet containers, Kotlin when used, and GraalVM
@@ -73,11 +92,24 @@ separately.
 
 ## Adopt modular starters
 
+```xml
+<!-- Boot 3.5 -->
+<artifactId>spring-boot-starter-web</artifactId>
+
+<!-- Boot 4 -->
+<artifactId>spring-boot-starter-webmvc</artifactId>
+```
+
 Boot 4 split broad modules into focused technology modules and matching test modules. Add an explicit
 Boot starter for Flyway, Liquibase, OAuth2, validation tests, security tests, and other integrations
 that previously worked from a third-party dependency alone.
 
 ## Update package imports
+
+```diff
+- import org.springframework.boot.autoconfigure.web.servlet.WebMvcAutoConfiguration;
++ import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
+```
 
 Boot modules now use dedicated `org.springframework.boot.<module>` package roots. Let compilation
 identify moved classes; use documented public APIs instead of importing internal auto-configuration
@@ -85,12 +117,34 @@ types. APIs deprecated in 3.x may be removed.
 
 ## Migrate Jackson 2 to Jackson 3
 
+```diff
+- import com.fasterxml.jackson.databind.ObjectMapper;
+- import com.fasterxml.jackson.databind.module.SimpleModule;
++ import tools.jackson.databind.ObjectMapper;
++ import tools.jackson.databind.module.SimpleModule;
+```
+
 Jackson 3 moves most artifacts and packages from `com.fasterxml.jackson` to `tools.jackson`. Update
 imports, modules, custom serializers, mapper customizers, tests, and libraries that expose mapper
 types. Boot can manage Jackson 2 compatibility where a dependency still requires it, but avoid two
 uncontrolled mappers.
 
 ## Update web security and tests
+
+```xml
+<!-- Boot 3.5 -->
+<artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+<artifactId>spring-boot-starter-test</artifactId>
+
+<!-- Boot 4 -->
+<artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+<artifactId>spring-boot-starter-webmvc-test</artifactId>
+```
+
+```diff
+- @MockBean OrderService orders;
++ @MockitoBean OrderService orders;
+```
 
 Replace `spring-boot-starter-web` with `spring-boot-starter-webmvc` and old OAuth2 starter names with
 the focused security names. Add technology test starters. Replace removed `@MockBean` and `@SpyBean`
@@ -100,21 +154,40 @@ usage with `@MockitoBean` and `@MockitoSpyBean`.
 
 Boot 4 removed Undertow support because it does not meet Servlet 6.1, embedded executable launch
 scripts, and several integrations moved to other owners or disappeared. Search the migration guide
-for every technology in the application, not only direct imports.
+for every technology in the application, not only direct imports — Undertow-based deployments must
+move to Tomcat or Jetty before upgrading.
 
 ## Migrate configuration properties
 
-Temporarily add `spring-boot-properties-migrator` at runtime. It reports renamed and removed keys and
-can temporarily map some values. Fix source configuration, compare the configuration changelog, then
-remove the migrator.
+```xml
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-properties-migrator</artifactId>
+    <scope>runtime</scope>
+</dependency>
+```
+
+Add it temporarily at runtime. It logs renamed and removed keys at startup and can temporarily map
+some values. Fix source configuration, compare the configuration changelog, then remove the migrator
+— it is diagnostic tooling, not a permanent compatibility shim.
 
 ## Use classic starters temporarily
 
-`spring-boot-starter-classic` and `spring-boot-starter-test-classic` recreate a broad transitional
-classpath. Use them to separate package fixes from dependency modularization, then replace them with
-focused starters. They are a migration bridge, not the desired final state.
+```xml
+<artifactId>spring-boot-starter-classic</artifactId>
+<artifactId>spring-boot-starter-test-classic</artifactId>
+```
+
+These recreate a broad transitional classpath. Use them to separate package fixes from dependency
+modularization, then replace them with focused starters. They are a migration bridge, not the desired
+final state.
 
 ## Verify the upgrade
+
+```bash
+./mvnw clean verify -U
+./gradlew clean check --refresh-dependencies
+```
 
 Build from a clean dependency cache; run unit, slice, integration, migration, security, and native
 tests; compare Actuator health, metrics, logs, JSON contracts, and startup time; exercise graceful

@@ -21,6 +21,10 @@ entries:
     anchor: placeholders-and-defaults
     summary: Compose values and provide explicit fallbacks.
     keywords: [placeholder, default, interpolation]
+  - name: Value injection
+    anchor: value-injection
+    summary: Inject a single property or SpEL expression directly into a field or constructor.
+    keywords: [Value, SpEL, property injection]
   - name: Import configuration
     anchor: import-configuration
     summary: Load additional local or remote configuration with spring config import.
@@ -86,6 +90,24 @@ orders:
 
 Text after `:` is a default. A placeholder without a default fails when resolved, which is useful for
 required secrets and endpoints.
+
+## Value injection
+
+```java
+@Component
+class CatalogClient {
+    private final String region;
+
+    CatalogClient(@Value("${orders.region:eu-west-1}") String region) {
+        this.region = region;
+    }
+}
+```
+
+`@Value` reads one property or SpEL expression (`@Value("#{systemProperties['user.timezone']}")`) at
+injection time. It resolves once, has no validation, and does not appear in the configuration
+metadata Boot generates for IDEs. Prefer `@ConfigurationProperties` for anything with more than one
+or two related settings; reach for `@Value` only for a single ad hoc value.
 
 ## Import configuration
 

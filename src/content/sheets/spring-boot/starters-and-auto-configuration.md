@@ -78,11 +78,28 @@ A starter is a dependency descriptor, not runtime magic. Inspect it with `mvn de
 
 ## How auto-configuration works
 
+```java
+@AutoConfiguration
+@ConditionalOnClass(DataSource.class)
+class DataSourceAutoConfiguration {
+    @Bean
+    @ConditionalOnMissingBean
+    DataSource dataSource(DataSourceProperties properties) { /* ... */ }
+}
+```
+
 Auto-configuration inspects available classes, properties, application type, and existing beans. For
 example, JDBC support creates a `DataSource` only when the needed APIs exist and the application has
 not supplied one.
 
 ## Override auto-configured beans
+
+```java
+@Bean
+DataSource dataSource() {
+    return new HikariDataSource(customConfig());
+}
+```
 
 Prefer documented customizers and properties over replacing a large infrastructure bean. When a
 replacement is required, define the documented bean type and confirm from the condition report that
@@ -114,11 +131,20 @@ narrowly and document the replacement.
 
 ## Condition evaluation report
 
+```bash
+./mvnw spring-boot:run -Ddebug=true
+```
+
 Run with `--debug` or set `debug=true` to log condition matches. With Actuator, the `conditions`
 endpoint exposes the same reasoning when explicitly enabled and secured. A missing class indicates a
 dependency issue; a missing bean or property indicates configuration.
 
 ## Spring Boot 4 modular starters
+
+```xml
+<artifactId>spring-boot-starter-data-jpa</artifactId>
+<artifactId>spring-boot-starter-data-jpa-test</artifactId>
+```
 
 Boot 4 uses technology-focused main and test modules. Prefer
 `spring-boot-starter-<technology>` and `spring-boot-starter-<technology>-test` rather than relying on a

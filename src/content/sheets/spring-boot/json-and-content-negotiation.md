@@ -37,6 +37,12 @@ entries:
 
 ## Jackson 2 and Jackson 3
 
+```java
+import tools.jackson.databind.ObjectMapper; // Boot 4 default
+
+record OrderView(long id, String status) {}
+```
+
 Spring Boot 4 prefers Jackson 3, whose artifacts and Java packages moved from `com.fasterxml.jackson`
 to `tools.jackson`. Use Boot-managed dependencies and its auto-configured mapper instead of creating a
 second mapper casually.
@@ -82,6 +88,21 @@ record OrderEvent(Instant occurredAt) {}
 
 ## Customize the JSON mapper
 
+```yaml
+spring:
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+```
+
+```java
+@Bean
+JsonMapperBuilderCustomizer jsonMapperBuilderCustomizer() {
+    return builder -> builder.addModule(new AfterburnerModule());
+}
+```
+
 Use `spring.jackson.*` properties for simple global settings and Boot-provided mapper customizers for
 code-based changes. Register Jackson modules as beans so Boot can apply them to its managed mapper.
 Replacing the mapper may disable Boot modules and integration customizations.
@@ -98,5 +119,19 @@ Unsupported combinations produce 415 or 406 responses.
 
 ## HTTP message converters
 
-Use `WebMvcConfigurer.extendMessageConverters` to add or adjust a converter while retaining Boot
-defaults. `configureMessageConverters` replaces the list and is rarely the intended choice.
+```java
+@Configuration
+class WebConfiguration implements WebMvcConfigurer {
+    @Override
+    public void extendMessageConverters(List<HttpMessageConverter<?>> converters) {
+        converters.add(new ProtobufHttpMessageConverter());
+    }
+}
+```
+
+Use `extendMessageConverters` to add or adjust a converter while retaining Boot defaults.
+
+:::gotcha
+`configureMessageConverters` replaces the entire list rather than extending it — using it usually
+drops Boot's default JSON converter by accident.
+:::

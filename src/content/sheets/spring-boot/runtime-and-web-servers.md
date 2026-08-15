@@ -52,10 +52,33 @@ sidecar; containers normally bind all interfaces and rely on platform networking
 
 ## Context path
 
-`server.servlet.context-path=/orders` prefixes servlet routes. Prefer routing prefixes at a gateway
-unless the application must generate links and cookies relative to that path.
+```yaml
+server:
+  servlet:
+    context-path: /orders
+```
+
+Prefixes every servlet route. Prefer routing prefixes at a gateway unless the application must
+generate links and cookies relative to that path.
 
 ## Choose an embedded server
+
+```xml
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-webmvc</artifactId>
+    <exclusions>
+        <exclusion>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-tomcat</artifactId>
+        </exclusion>
+    </exclusions>
+</dependency>
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-jetty</artifactId>
+</dependency>
+```
 
 The MVC starter normally uses Tomcat. Exclude its runtime starter and add the Jetty runtime starter to
 switch. Validate servlet baseline, HTTP features, metrics, and thread settings under production load.
@@ -67,28 +90,76 @@ removed Undertow support because it did not meet that baseline.
 
 ## TLS and SSL bundles
 
-Define named key and trust stores under `spring.ssl.bundle` and apply a bundle to the server. Keep
-passwords external and automate certificate renewal. TLS commonly terminates at a gateway, but
+```yaml
+spring:
+  ssl:
+    bundle:
+      jks:
+        orders-server:
+          key:
+            alias: orders
+          keystore:
+            location: classpath:orders-keystore.p12
+            password: ${KEYSTORE_PASSWORD}
+server:
+  ssl:
+    bundle: orders-server
+```
+
+Define named key and trust stores under `spring.ssl.bundle` and apply a bundle to the server by name.
+Keep passwords external and automate certificate renewal. TLS commonly terminates at a gateway, but
 internal TLS may still be required.
 
 ## HTTP 2 and compression
 
-Enable `server.http2.enabled=true` when TLS and the chosen server support it. Response compression can
-save bandwidth for textual payloads but costs CPU and should use minimum size and MIME-type controls.
+```yaml
+server:
+  http2:
+    enabled: true
+  compression:
+    enabled: true
+    min-response-size: 2KB
+    mime-types: application/json,text/html
+```
+
+Enable HTTP/2 when TLS and the chosen server support it. Response compression can save bandwidth for
+textual payloads but costs CPU, so bound it with a minimum size and explicit MIME types.
 
 ## Graceful shutdown
 
-Boot web servers shut down gracefully by default in supported versions. Configure
-`spring.lifecycle.timeout-per-shutdown-phase`, make readiness fail before termination, and ensure the
-platform allows enough termination time.
+```yaml
+server:
+  shutdown: graceful
+spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+```
+
+Boot web servers shut down gracefully by default in supported versions. Make readiness fail before
+termination and ensure the platform allows enough time for in-flight requests to finish.
 
 ## Forwarded headers
 
-Set a documented `server.forward-headers-strategy` only behind proxies that remove untrusted incoming
-forwarding headers. Otherwise clients can spoof external host, scheme, and IP information.
+```yaml
+server:
+  forward-headers-strategy: framework
+```
+
+Set this only behind proxies that strip untrusted incoming forwarding headers themselves. Otherwise
+clients can spoof external host, scheme, and IP information by sending their own `X-Forwarded-*`
+headers.
 
 ## Session cookies
 
-Use secure, HTTP-only cookies with an appropriate SameSite policy. A load-balanced stateful
-application needs sticky routing or a shared Spring Session store. Stateless bearer-token APIs should
-not create sessions.
+```yaml
+server:
+  servlet:
+    session:
+      cookie:
+        secure: true
+        http-only: true
+        same-site: strict
+```
+
+A load-balanced stateful application needs sticky routing or a shared Spring Session store. Stateless
+bearer-token APIs should not create sessions at all.

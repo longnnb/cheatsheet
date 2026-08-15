@@ -55,7 +55,7 @@ the HTTP contract evolve independently.
 ## Query and form binding
 
 ```java
-record OrderFilter(String status, @DateTimeFormat(iso = ISO.DATE) LocalDate since) {}
+record OrderFilter(String status, @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate since) {}
 
 @GetMapping
 List<OrderView> list(@ModelAttribute OrderFilter filter) {
@@ -64,6 +64,12 @@ List<OrderView> list(@ModelAttribute OrderFilter filter) {
 ```
 
 `@ModelAttribute` binds request parameters and form fields. It does not read a JSON request body.
+
+:::gotcha
+Sending a JSON body to an endpoint that binds with `@ModelAttribute` does not fail — it silently
+produces an object with default field values, since none of the JSON keys match a request parameter.
+Use `@RequestBody` for JSON, `@ModelAttribute` for query strings and form posts.
+:::
 
 ## Jakarta Bean Validation
 
@@ -93,7 +99,8 @@ class OrderController {
 ```
 
 Method validation also applies to service methods when the class is proxied. Do not call a validated
-method from another method on the same instance and expect proxy interception.
+method from another method on the same instance and expect proxy interception — see Proxy self
+invocation in AOP and Application Events.
 
 ## Custom validators
 
