@@ -16,8 +16,10 @@ const languageCards = languages
 
 <BaseLayout title="Home" description="A developer syntax and feature cheatsheet — quick lookups for types, syntax, and common code.">
 	<section class="hero">
-		<h1>Cheatsheet</h1>
-		<p class="lede">Quick lookups for types, syntax, and common code — press <kbd>Ctrl</kbd> <kbd>K</kbd> to search.</p>
+		<p class="eyebrow">Developer reference, distilled</p>
+		<h1>Less searching.<br /><span>More building.</span></h1>
+		<p class="lede">A focused reference for types, syntax, and the code patterns you reach for every day.</p>
+		<button id="hero-search-btn" class="hero-search" type="button">Search the cheatsheet <span>Ctrl K</span></button>
 	</section>
 
 	<section id="recently-viewed-section" class="home-section" hidden>
@@ -47,6 +49,10 @@ const languageCards = languages
 </BaseLayout>
 
 <script>
+	document.getElementById('hero-search-btn')?.addEventListener('click', () => {
+		document.getElementById('search-trigger-btn')?.click();
+	});
+
 	function renderRecent() {
 		const section = document.getElementById('recently-viewed-section');
 		const list = document.getElementById('recently-viewed-list');
@@ -106,24 +112,99 @@ const languageCards = languages
 
 <style>
 	.hero h1 {
-		font-size: 2.6rem;
-		margin: 0 0 10px;
+		font-size: clamp(2.1rem, 4vw, 2.5rem);
+		line-height: 1.06;
+		letter-spacing: -0.065em;
+		margin: 0 0 24px;
+		max-width: 850px;
+	}
+
+	.hero h1 span {
+		color: var(--color-accent);
+	}
+
+	.eyebrow {
+		margin: 0 0 22px;
+		color: var(--color-accent);
+		font-size: 0.72rem;
+		font-weight: 750;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
 	}
 
 	.lede {
 		color: var(--color-text-dim);
 		margin: 0;
-		font-size: 1.05rem;
+		font-size: 1.1rem;
+		max-width: 620px;
+	}
+
+	.hero-search {
+		margin-top: 28px;
+		padding: 12px 14px 12px 18px;
+		border: 1px solid var(--color-accent-border);
+		border-radius: 11px;
+		background: var(--color-bg-raised);
+		box-shadow: var(--shadow-md);
+		color: var(--color-text-dim);
+		font-size: 0.9rem;
+		cursor: pointer;
+	}
+
+	.hero-search span {
+		margin-left: 54px;
+		color: var(--color-text-faint);
+		font: 0.75rem var(--font-mono);
+	}
+
+	.hero-search:hover {
+		border-color: var(--color-accent);
+		color: var(--color-text);
+		transform: translateY(-1px);
 	}
 
 	.home-section {
-		margin-top: 48px;
+		margin-top: 64px;
+	}
+
+	#recently-viewed-section {
+		padding: 22px;
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius-lg);
+		background: var(--color-bg-raised);
+		box-shadow: var(--shadow-sm);
+	}
+
+	#recently-viewed-section .chip-list {
+		gap: 10px;
+	}
+
+	#recently-viewed-section .chip-list li {
+		border-color: var(--color-accent-border);
+		background: var(--color-accent-soft);
+	}
+
+	#recently-viewed-section :global(.chip) {
+		font-weight: 650;
+		color: var(--color-accent);
+	}
+
+	#recently-viewed-section :global(.chip)::before {
+		content: '↗';
+		margin-right: 8px;
+		font-size: 0.78em;
+		opacity: 0.7;
+	}
+
+	#recently-viewed-section .chip-list li:hover {
+		border-color: var(--color-accent);
+		box-shadow: var(--shadow-sm);
 	}
 
 	.home-section h2 {
 		font-size: 1.05rem;
 		text-transform: uppercase;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.1em;
 		color: var(--color-text-dim);
 		margin: 0 0 16px;
 	}
@@ -182,23 +263,37 @@ const languageCards = languages
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		padding: 22px;
+		padding: 26px;
 		border: 1px solid var(--color-border);
-		border-top: 3px solid var(--lang-color, var(--color-accent));
 		border-radius: var(--radius-lg);
 		background: var(--color-bg-raised);
 		color: var(--color-text);
 		text-decoration: none;
+		box-shadow: var(--shadow-sm);
+		position: relative;
+		overflow: hidden;
+		transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+	}
+
+	.lang-card::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 4px;
+		background: var(--lang-color, var(--color-accent));
 	}
 
 	.lang-card:hover {
 		border-color: var(--color-text-faint);
+		box-shadow: var(--shadow-md);
+		transform: translateY(-3px);
 		text-decoration: none;
 	}
 
 	.lang-card-name {
 		font-weight: 600;
-		font-size: 1.15rem;
+		font-size: 1.25rem;
+		letter-spacing: -0.02em;
 	}
 
 	.lang-card-tagline {

@@ -46,10 +46,17 @@ const hasToc = tocHeadings.length > 0;
 	<body>
 		<FavoritesInit />
 		<header class="site-header">
-			<a class="brand" href="/">Cheatsheet</a>
+			<a class="brand" href="/" aria-label="Cheatsheet home">
+				<span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+				<span>Cheatsheet</span>
+			</a>
 			<div class="spacer"></div>
 			<button id="search-trigger-btn" class="search-trigger" type="button">
-				<span>Search…</span>
+				<svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+					<circle cx="9" cy="9" r="5.75" stroke="currentColor" stroke-width="1.6" />
+					<path d="m13.5 13.5 4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+				</svg>
+				<span>Search documentation</span>
 				<kbd>Ctrl K</kbd>
 			</button>
 			<ThemeToggle />
@@ -82,9 +89,10 @@ const hasToc = tocHeadings.length > 0;
 
 <style is:global>
 	.toc-title {
-		font-size: 0.75rem;
+		font-size: 0.68rem;
+		font-weight: 700;
 		text-transform: uppercase;
-		letter-spacing: 0.04em;
+		letter-spacing: 0.12em;
 		color: var(--color-text-faint);
 		margin: 0 0 12px;
 	}
@@ -97,19 +105,21 @@ const hasToc = tocHeadings.length > 0;
 
 	.toc li a {
 		display: block;
-		padding: 5px 0;
+		padding: 6px 0 6px 14px;
+		border-left: 1px solid var(--color-border);
 		color: var(--color-text-dim);
 	}
 
 	.toc li a:hover {
 		color: var(--color-accent);
+		border-left-color: var(--color-accent);
 		text-decoration: none;
 	}
 
 	.sheet-content h2 {
-		border-top: 1px solid var(--color-border);
-		padding-top: 24px;
-		margin-top: 32px;
+		border-top: 1px solid var(--color-border-subtle);
+		padding-top: 32px;
+		margin-top: 42px;
 	}
 
 	.sheet-content h2:first-child {

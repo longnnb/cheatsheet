@@ -102,6 +102,7 @@ const tocHeadings = [
 		border-radius: var(--radius-lg);
 		background: var(--color-bg-raised);
 		margin: 0 0 20px;
+		box-shadow: var(--shadow-sm);
 	}
 
 	.hierarchy-details summary {
@@ -112,6 +113,7 @@ const tocHeadings = [
 		cursor: pointer;
 		list-style: none;
 		user-select: none;
+		border-radius: var(--radius-lg);
 	}
 
 	.hierarchy-details summary::-webkit-details-marker {
@@ -133,6 +135,10 @@ const tocHeadings = [
 
 	.hierarchy-details[open] .chevron {
 		transform: rotate(90deg);
+	}
+
+	.hierarchy-details summary:hover {
+		background: var(--color-bg-soft);
 	}
 
 	.hierarchy-details .hierarchy-body {

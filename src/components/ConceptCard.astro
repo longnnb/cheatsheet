@@ -27,10 +27,11 @@ const { lang, entryName, summary, url, snippet } = Astro.props;
 <style>
 	.concept-card {
 		border: 1px solid var(--color-border);
-		border-top: 3px solid var(--lang-color, var(--color-accent));
+		border-left: 4px solid var(--lang-color, var(--color-accent));
 		border-radius: var(--radius-lg);
-		padding: 20px;
+		padding: 24px;
 		background: var(--color-bg-raised);
+		box-shadow: var(--shadow-sm);
 	}
 
 	.concept-card header {
@@ -44,11 +45,11 @@ const { lang, entryName, summary, url, snippet } = Astro.props;
 		font-size: 0.75rem;
 		font-weight: 600;
 		text-transform: uppercase;
-		color: var(--color-text-faint);
+		color: var(--lang-color, var(--color-accent));
 	}
 
 	.concept-card-name {
-		font-weight: 600;
+		font-weight: 700;
 		font-size: 1.1rem;
 		color: var(--color-text);
 	}

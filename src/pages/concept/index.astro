@@ -78,19 +78,25 @@ const concepts = [...bySlug.entries()]
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 16px 18px;
+		padding: 19px 20px;
 		border: 1px solid var(--color-border);
 		border-radius: var(--radius);
 		color: var(--color-text);
+		background: var(--color-bg-raised);
+		box-shadow: var(--shadow-sm);
+		transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 	}
 
 	.concept-list a:hover {
 		border-color: var(--color-text-faint);
+		box-shadow: var(--shadow-md);
+		transform: translateY(-2px);
 		text-decoration: none;
 	}
 
 	.concept-title {
-		font-weight: 600;
+		font-weight: 700;
+		letter-spacing: -0.015em;
 	}
 
 	.concept-summary {
