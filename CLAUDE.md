@@ -54,8 +54,9 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
   Markdown pipeline produced (`CopyButton`, `EntryHeading`). See Content model below for why.
 - `src/components/TypeTree.astro` — recursive component (self-imports) rendering a `TypeNode` tree from
   `src/data/*-type-hierarchy.ts` as a connected CSS-only tree with interface/class badges.
-- `src/data/languages.ts` — the language registry (slug, name, color, order). Adding a language means
-  adding one entry here, not touching routing. Currently only Java is populated.
+- `src/data/languages.ts` — the top-level language/framework registry (slug, name, color, order).
+  Adding a section means adding one entry here, not touching routing. Java and Spring Boot are
+  currently populated; Spring Boot remains a peer route rather than being nested under Java.
 - `src/lib/snippet.ts` — extracts the first fenced code block from a sheet entry's raw Markdown, used
   by `/concept/[slug]` to build cross-language comparison cards.
 - `src/scripts/favorites.ts` — the `localStorage`-backed favorites/recently-viewed API, installed on
@@ -77,6 +78,11 @@ in headings/entry names** — Astro's slugger (github-slugger) handles it in way
 wrong (e.g. `"TreeMap / TreeSet"` does not slug to `treemap-treeset`); write `"TreeMap and TreeSet"`
 instead. A build-time check in `src/pages/[lang]/[topic].astro` throws a clear error naming the file and
 entry if an anchor doesn't match a real heading — trust that error over guessing the slug.
+
+Spring Boot sheets live under `src/content/sheets/spring-boot/`. Their primary examples target the
+current Spring Boot 4.1.x line on Java 21, with Spring Boot 3.5 differences in `:::version` callouts.
+Maven is shown first and concise Gradle equivalents are included where build configuration matters.
+The `version` callout is implemented by `src/lib/remark-callouts.ts` and styled in the global CSS.
 
 To add an entry, tag it with a `concept:` slug (e.g. `concept: hash-map`) to make it appear on
 `/concept/<slug>`, cross-referenced against the same concept in other languages — no concept content

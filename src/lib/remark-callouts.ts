@@ -8,7 +8,8 @@ const LABELS: Record<string, string> = {
 	note: 'Note',
 	gotcha: 'Gotcha',
 	tip: 'Tip',
-	perf: 'Performance'
+	perf: 'Performance',
+	version: 'Version'
 };
 
 export function remarkCallouts() {

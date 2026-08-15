@@ -19,6 +19,17 @@ export const languages: LanguageInfo[] = [
 			'main examples.',
 		color: '#b07219',
 		order: 10
+	},
+	{
+		slug: 'spring-boot',
+		name: 'Spring Boot',
+		tagline: 'Spring Boot 4.x application development with practical Spring Boot 3.5 compatibility notes.',
+		baselineNote:
+			'Examples target the current Spring Boot 4.1.x line on Java 21. Version callouts show ' +
+			'Spring Boot 3.5 differences and migration concerns; Maven is shown first with concise ' +
+			'Gradle equivalents where build configuration matters.',
+		color: '#6db33f',
+		order: 20
 	}
 ];
 

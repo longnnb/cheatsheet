@@ -16,7 +16,12 @@ import { languages } from '../data/languages';
 	</div>
 </dialog>
 
-<script define:vars={{ languageColors: Object.fromEntries(languages.map((l) => [l.slug, l.color])) }}>
+<script
+	define:vars={{
+		languageColors: Object.fromEntries(languages.map((l) => [l.slug, l.color])),
+		languageNames: Object.fromEntries(languages.map((l) => [l.slug, l.name]))
+	}}
+>
 	/** @typedef {{ name: string, summary: string, keywords: string[], concept?: string, lang: string, topic: string, title: string, url: string }} SearchRecord */
 
 	/** @type {SearchRecord[] | null} */
@@ -75,7 +80,7 @@ import { languages } from '../data/languages';
 
 			const chip = document.createElement('span');
 			chip.className = 'search-lang-chip';
-			chip.textContent = r.lang;
+			chip.textContent = languageNames[r.lang] || r.lang;
 			chip.style.setProperty('--chip-color', languageColors[r.lang] || '#888');
 
 			const main = document.createElement('span');
